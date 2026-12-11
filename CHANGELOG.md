@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### ✨ Features
+
+- Find the debug log without a path to type: Settings → Diagnostics has **Show in Finder**, which selects `debug.log`, or opens its folder before anything has been logged. ([#334](https://github.com/vmaerten/diffdesk/pull/334))
+
 ## 0.12.0
 
 ### ✨ Features
