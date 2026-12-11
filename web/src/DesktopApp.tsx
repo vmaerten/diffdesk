@@ -55,6 +55,7 @@ interface DesktopAPI {
   AppendDebugEvent(raw: string): Promise<void>
   DebugLog(): Promise<string>
   ClearDebugLog(): Promise<void>
+  RevealDebugLog(): Promise<void>
   UpdateStatus(): Promise<UpdateSnapshot>
   CheckForUpdates(): Promise<void>
   DismissUpdate(): Promise<UpdateSnapshot>

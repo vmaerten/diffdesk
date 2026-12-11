@@ -173,6 +173,9 @@ export function simulateDesktopRuntime(given: DesktopTab[] | null, bridgeSource:
         ClearDebugLog: async () => {
           for (const key of debugLogKeys()) localStorage.removeItem(key)
         },
+        RevealDebugLog: async () => {
+          fixture.revealed.push('debug.log')
+        },
         SaveSettings: async (raw) => {
           localStorage.setItem('desktopFixture.settings', raw)
           // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel has no target origin.

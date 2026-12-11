@@ -1,5 +1,5 @@
 import { installDesktopRuntime } from '../desktopRuntime.ts'
-import { clickTreeRow, command, poll, settled, sleep, type Suite } from '../harness.ts'
+import { clickTreeRow, command, poll, settled, sleep, until, type Suite } from '../harness.ts'
 
 interface Event {
   page: string
@@ -204,6 +204,16 @@ export default {
         !copied.includes('PRIVATE-CLIPBOARD-CONTENT') &&
         !copied.includes('engine_69 = 69') &&
         !copied.includes(repoPath),
+    )
+
+    await settings.evaluate(() =>
+      [...document.querySelectorAll<HTMLButtonElement>('button')]
+        .find((button) => button.textContent === 'Show in Finder')
+        ?.click(),
+    )
+    check(
+      'Settings shows the debug log in Finder',
+      await until(settings, `window.desktopFixture.revealed.includes('debug.log')`),
     )
 
     const navigated = page.waitForNavigation({ waitUntil: 'networkidle0' })

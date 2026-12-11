@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"time"
 )
@@ -85,3 +86,17 @@ func (s *settingsStore) clearDebugLog() error {
 func (d *desktopApp) AppendDebugEvent(raw string) error { return d.settings.appendDebugEvent(raw) }
 func (d *desktopApp) DebugLog() (string, error)         { return d.settings.readDebugLog() }
 func (d *desktopApp) ClearDebugLog() error              { return d.settings.clearDebugLog() }
+
+// RevealDebugLog selects debug.log in Finder, or opens its folder before
+// anything has been logged.
+func (d *desktopApp) RevealDebugLog() error {
+	dir := filepath.Dir(d.settings.path)
+	log := filepath.Join(dir, "debug.log")
+	if _, err := os.Stat(log); err == nil {
+		return exec.Command("/usr/bin/open", "-R", log).Run()
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	return exec.Command("/usr/bin/open", dir).Run()
+}

@@ -328,7 +328,7 @@ function DebugLogging({ settings, onChange }: PaneProps) {
             Debug logs
             <small>
               All recorded events are kept in debug.log beside settings.json until you clear them.
-              Enable logging, reproduce the issue, then copy the logs.
+              Enable logging, reproduce the issue, then copy the logs or send the file.
             </small>
           </span>
           <button
@@ -346,6 +346,22 @@ function DebugLogging({ settings, onChange }: PaneProps) {
             }}
           >
             Copy debug logs
+          </button>
+          <button
+            type="button"
+            className="button"
+            onClick={async () => {
+              try {
+                await window.go!.main.desktopApp.RevealDebugLog()
+                setError(false)
+                setMessage('')
+              } catch {
+                setError(true)
+                setMessage('Could not show debug logs in Finder. Try again.')
+              }
+            }}
+          >
+            Show in Finder
           </button>
           <button
             type="button"

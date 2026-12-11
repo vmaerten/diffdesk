@@ -17,6 +17,7 @@ const methods = [
   'AppendDebugEvent',
   'DebugLog',
   'ClearDebugLog',
+  'RevealDebugLog',
   'UpdateStatus',
   'CheckForUpdates',
   'DismissUpdate',
