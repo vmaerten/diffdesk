@@ -184,7 +184,7 @@ try {
   )
   checks += 3
 
-  const future = '{"version":3,"viewed":{},"comments":[]}'
+  const future = '{"version":4,"viewed":{},"comments":[]}'
   writeFileSync(stateFile, future)
   const unsupported = await send(a.base + '/api/diff')
   assert.notEqual(unsupported.status, 200)

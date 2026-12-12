@@ -82,6 +82,15 @@ type Comment struct {
 	Status    string   `json:"status"`
 	// SentAt is when the comment last went to an agent; editing or reopening clears it.
 	SentAt string `json:"sentAt,omitempty"`
+	// Replies is the thread under the comment, oldest first.
+	Replies []Reply `json:"replies,omitempty"`
+	// ResolvedBy is the author who resolved it, while it is resolved.
+	ResolvedBy string `json:"resolvedBy,omitempty"`
+}
+type Reply struct {
+	Author    string `json:"author"`
+	Body      string `json:"body"`
+	CreatedAt string `json:"createdAt"`
 }
 type ServedComment struct {
 	Comment

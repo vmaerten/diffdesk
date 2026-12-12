@@ -5,7 +5,7 @@
  * what `diffdesk comments` prints for the same review.
  */
 
-import type { Comment, ServedComment } from './types.ts'
+import type { Comment, Reply, ServedComment } from './types.ts'
 
 /** A comment on no lines: on its whole file, or on the whole review when it has no path either. */
 export const wholeFile = (comment: Pick<Comment, 'start' | 'end'>) =>
@@ -22,6 +22,15 @@ const inReadingOrder = (comments: ServedComment[]): ServedComment[] =>
   comments.toSorted(
     (left, right) =>
       (left.path < right.path ? -1 : left.path > right.path ? 1 : 0) || left.start - right.start,
+  )
+
+/**
+ * The last reply of each author, in the thread's order: what the agent last
+ * said and what the reviewer answered is enough to act on.
+ */
+const lastReplies = (replies: Reply[]) =>
+  replies.filter(
+    (reply, index) => replies.findLastIndex((other) => other.author === reply.author) === index,
   )
 
 /**
@@ -51,9 +60,13 @@ export function asText(comments: ServedComment[], { range }: { range: string }):
         ? `${comment.path} (whole file)`
         : '(whole review)'
     const removed = comment.side === 'deletions' ? ' (removed lines)' : ''
-    const status = comment.status && comment.status !== 'open' ? ` · ${comment.status}` : ''
+    // The reviewer resolving their own comment is the usual case.
+    const by = comment.resolvedBy === 'agent' ? ' by agent' : ''
+    const status = comment.status && comment.status !== 'open' ? ` · ${comment.status}${by}` : ''
     out.push('', `${comment.id.slice(0, 8)} ${location}${removed}${status}`)
     out.push(comment.body)
+    for (const reply of lastReplies(comment.replies ?? []))
+      out.push(`${reply.author}: ${reply.body}`)
     if (comment.side === 'deletions' && comment.code.length > 0) block('code', comment.code)
     if ((comment.stale || comment.code.length === 0) && comment.anchor.length > 0)
       block('was', comment.anchor)

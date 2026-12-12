@@ -35,6 +35,8 @@ A remark about a whole file goes through the comment button in its header, **Com
 
 **Resolve** on a card closes the comment without deleting it: it leaves the diff, the panel, the count and Copy, and stays in the state file. `diffdesk comments reopen <id>` brings it back, and `diffdesk comments resolve <id>` closes one from the terminal; any unique prefix of 4 or more characters of the ID works.
 
+`diffdesk comments reply <id>… "<message>"` adds a reply under comments, and `--resolve` closes them too: an agent answers with it once it has made a change. Run from an agent, a reply or resolution is signed by the agent (Diffdesk reads `CLAUDECODE` or `AI_AGENT`); `--as reviewer` or `--as agent` chooses. A reviewer's reply reopens the comment. `diffdesk comments` shows each comment's last reply from the agent and from the reviewer, and `· resolved by agent` with `--all`.
+
 `diffdesk comments` exports the reviewed branch's open comments on files in the selected comparison, including untracked files in working-tree reviews. It prints the same text as Copy; add `--code` to quote every comment's current lines, `--json` for structured output, `--all` to include resolved comments, or a revision argument to review another target. It prints without opening the window; its file scope can be narrower than the panel's.
 
 Older comments recover their branch from the target in their saved comparison. If only commit hashes were recorded, the branch is unknown. Those comments stay in the state file and can be read by explicitly reviewing the recorded target.

@@ -19,9 +19,10 @@ type Store struct {
 	notice *string
 }
 
-// Version 2 added the comment status. Writing it makes an older runtime refuse
-// the file rather than rewrite comments without it, which reopens them.
-const stateVersion = 2
+// Version 2 added the comment status, version 3 replies and who resolved a
+// comment. Writing the current version makes an older runtime refuse the file
+// rather than rewrite comments without those fields, which loses them.
+const stateVersion = 3
 
 func emptyState() StoredState {
 	return StoredState{Version: stateVersion, Viewed: map[string]ViewedMap{}, Comments: []Comment{}}
@@ -86,7 +87,7 @@ func decodeState(raw []byte) (StoredState, error) {
 			return StoredState{}, err
 		}
 	}
-	if version != 1 && version != stateVersion {
+	if version < 1 || version > stateVersion {
 		return StoredState{}, unsupportedStateVersion(version)
 	}
 	state := emptyState()
@@ -107,6 +108,14 @@ func decodeState(raw []byte) (StoredState, error) {
 		}
 		if c.ID == "" || !validTarget(*c) || !validLocation(*c) || c.Anchor == nil || c.Range == "" || c.CreatedAt == "" || (c.Status != statusOpen && c.Status != statusResolved) {
 			return state, fmt.Errorf("Invalid comment in review state")
+		}
+		if (c.ResolvedBy != "" && !validAuthor(c.ResolvedBy)) || (c.ResolvedBy != "" && c.Status != statusResolved) {
+			return state, fmt.Errorf("Invalid comment in review state")
+		}
+		for _, reply := range c.Replies {
+			if !validAuthor(reply.Author) || reply.Body == "" || reply.CreatedAt == "" {
+				return state, fmt.Errorf("Invalid reply in review state")
+			}
 		}
 	}
 	for _, viewed := range state.Viewed {

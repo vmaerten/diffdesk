@@ -20,6 +20,10 @@ type exportedComment struct {
 	Code   []string  `json:"code"`
 	Was    *[]string `json:"was,omitempty"`
 	Status string    `json:"status"`
+	// ResolvedBy and Replies are left out until a comment has them, as older
+	// scripts saw it.
+	ResolvedBy string  `json:"resolvedBy,omitempty"`
+	Replies    []Reply `json:"replies,omitempty"`
 }
 
 // Use the same locale-independent UTF-16 path order as src/export.ts. A stable
@@ -50,7 +54,7 @@ func writeCommentExport(comments []ServedComment, repo, comparison string, optio
 	if options.JSON {
 		entries := make([]exportedComment, 0, len(ordered))
 		for _, c := range ordered {
-			entry := exportedComment{ID: c.ID, Path: c.Path, Side: c.Side, Start: c.Start, End: c.End, Body: c.Body, Code: c.Code, Status: c.Status}
+			entry := exportedComment{ID: c.ID, Path: c.Path, Side: c.Side, Start: c.Start, End: c.End, Body: c.Body, Code: c.Code, Status: c.Status, ResolvedBy: c.ResolvedBy, Replies: c.Replies}
 			if c.Stale {
 				entry.Was = &c.Anchor
 			}
@@ -104,8 +108,15 @@ func writeCommentText(ordered []ServedComment, comparison string, withCode bool,
 		}
 		if c.Status != "" && c.Status != statusOpen {
 			location += " · " + c.Status
+			// The reviewer resolving their own comment is the usual case.
+			if c.ResolvedBy == AuthorAgent {
+				location += " by agent"
+			}
 		}
 		fmt.Fprintf(&text, "\n%s\n%s\n", location, c.Body)
+		for _, reply := range lastReplies(c.Replies) {
+			fmt.Fprintf(&text, "%s: %s\n", reply.Author, reply.Body)
+		}
 		if len(c.Code) > 0 && (withCode || c.Side == "deletions") {
 			block("code", c.Code)
 		}
@@ -165,6 +176,23 @@ func writeComments(ctx context.Context, review *Review, store *Store, options Ex
 	return writeCommentExport(comments, review.repo.Path, review.Range, options, stdout)
 }
 
+// lastReplies keeps the last reply of each author, in the thread's order: what
+// the agent last said and what the reviewer answered is enough to act on, and
+// the whole thread would cost tokens on every read.
+func lastReplies(replies []Reply) []Reply {
+	last := map[string]int{}
+	for i, reply := range replies {
+		last[reply.Author] = i
+	}
+	kept := []Reply{}
+	for i, reply := range replies {
+		if last[reply.Author] == i {
+			kept = append(kept, reply)
+		}
+	}
+	return kept
+}
+
 // The first group of a UUID: findComment takes any unique prefix back.
 func shortID(id string) string {
 	if len(id) > 8 {
@@ -174,16 +202,32 @@ func shortID(id string) string {
 }
 
 // SetCommentStatus resolves or reopens, from the terminal, the comment whose ID
-// starts with id.
-func SetCommentStatus(ctx context.Context, repoPath, id, status string, stdout io.Writer) error {
+// starts with id; by says who resolves it.
+func SetCommentStatus(ctx context.Context, repoPath, id, status, by string, stdout io.Writer) error {
 	repo, err := openRepository(ctx, repoPath)
 	if err != nil {
 		return err
 	}
-	saved, err := (repositoryComments{store: storeFor(repo)}).setStatus(ctx, id, status)
+	saved, err := (repositoryComments{store: storeFor(repo)}).setStatus(ctx, id, status, by)
 	if err != nil {
 		return err
 	}
 	_, err = fmt.Fprintf(stdout, "%s %s\n", shortID(saved.ID), saved.Status)
+	return err
+}
+
+// ReplyToComments adds the same reply to every comment whose ID starts with one
+// of ids, from the terminal. One line comes back, so an agent need not list the
+// comments again to know whether it is done.
+func ReplyToComments(ctx context.Context, repoPath string, ids []string, author, body string, resolve bool, stdout io.Writer) error {
+	repo, err := openRepository(ctx, repoPath)
+	if err != nil {
+		return err
+	}
+	open, err := (repositoryComments{store: storeFor(repo)}).reply(ctx, ids, author, body, resolve)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(stdout, "ok, %d open left\n", open)
 	return err
 }

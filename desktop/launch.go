@@ -17,15 +17,20 @@ const help = `diffdesk — review the PR you are about to open, without opening 
 Usage:
   diffdesk [target] [--repo <path>] [--base <ref>]
   diffdesk comments [target] [--repo <path>] [--base <ref>] [--json] [--all] [--code]
-  diffdesk comments resolve|reopen <id> [--repo <path>]
+  diffdesk comments resolve|reopen <id>… [--as agent|reviewer] [--repo <path>]
+  diffdesk comments reply <id>… <message> [--resolve] [--as agent|reviewer] [--repo <path>]
 
   target     Branch or revision; defaults to the checkout and its working tree.
   comments   Print this comparison's comments for an agent: ID, path:lines and
              text, with only the lines the file no longer has, or all of them
              with --code; JSON with --json; resolved ones only with --all. Use
-             refs/heads/<name> for a branch named comments, resolve or reopen.
+             refs/heads/<name> for a branch named comments, resolve, reopen
+             or reply.
   resolve    Close a comment and keep it; reopen brings it back. <id> is a
              comment ID or any unique prefix of 4 characters or more.
+  reply      Answer comments in the window's thread; --resolve closes them too.
+             A reviewer's reply reopens them. Run from an agent (CLAUDECODE or
+             AI_AGENT set), it signs as the agent; --as chooses.
 
 Options:
   --repo <path>  Repository to review (default: current directory)

@@ -401,7 +401,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400, err)
 			return
 		}
-		saved, err := (repositoryComments{store: s.store}).setStatus(r.Context(), body.ID, statusResolved)
+		saved, err := (repositoryComments{store: s.store}).setStatus(r.Context(), body.ID, statusResolved, AuthorReviewer)
 		if err != nil {
 			failComment(w, err)
 			return
