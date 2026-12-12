@@ -27,4 +27,5 @@ next: false
 | `Option+z` | Wrap long lines |
 | `Cmd+O` / `Cmd+W` | Open a repository / close the review |
 | `Shift+Cmd+C` | Copy all comments |
+| `Shift+Cmd+Return` | Send comments to the agent (beta, in Rex) |
 | `Cmd+,` | Settings |

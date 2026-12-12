@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
 import { fakeGh } from './fakeGh.ts'
+import { fakeRex } from './fakeRex.ts'
 
 /** Git without the machine's global and system config, so results do not depend on it. */
 export const isolatedGit = {
@@ -32,6 +33,7 @@ export async function serveGo(
     env: {
       ...isolatedGit,
       DIFFDESK_GH: fakeGh,
+      DIFFDESK_REX: fakeRex.path,
       ...(process.env.DIFFDESK_TEST_GIT_PATH ? { PATH: process.env.DIFFDESK_TEST_GIT_PATH } : {}),
       ...env,
     },
