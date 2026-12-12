@@ -24,6 +24,7 @@ import type { SyntaxTheme } from './theme.ts'
 import CommentsPanel from './CommentsPanel.tsx'
 import AgentPicker from './AgentPicker.tsx'
 import { agentTarget, useAgents } from './agents.ts'
+import { useStateFollow } from './stateFollow.ts'
 import { comparisonNote, type Picker, type ComparisonProps } from './ComparisonControls.tsx'
 import { untrackedToggleable, workingTreeToggleable } from './ScopeControls.tsx'
 import DesktopToolbar from './DesktopToolbar.tsx'
@@ -167,6 +168,11 @@ export default function App({
   /** Resolved comments are closed; `diffdesk comments` leaves them out too. */
   const comments = useMemo(
     () => stored.filter((comment) => comment.status !== 'resolved'),
+    [stored],
+  )
+  const agentResolved = useMemo(
+    () =>
+      stored.filter((comment) => comment.status === 'resolved' && comment.resolvedBy === 'agent'),
     [stored],
   )
   /** Momentary, so the button can say the clipboard actually took it. */
@@ -405,6 +411,29 @@ export default function App({
     }
     void refreshAgents()
   })
+
+  const reopenComment = useStableCallback(async (id: string) => {
+    try {
+      await commentPersistence.reopen(id)
+    } catch (cause) {
+      setError(`could not reopen the comment: ${cause instanceof Error ? cause.message : cause}`)
+    }
+  })
+
+  /** Only the comments: the diff stays as it is while the agent answers. */
+  const readComments = useStableCallback(async () => {
+    if (!repoId || !data) return
+    const receive = commentPersistence.refresh()
+    try {
+      const response = await fetch(`/r/${repoId}/api/comments${data.query}`)
+      if (!response.ok) return
+      const body: { comments: ServedComment[]; commentBranch: string } = await response.json()
+      receive(body.comments, body.commentBranch)
+    } catch {
+      // The next change to the state file reads them again.
+    }
+  })
+  useStateFollow(repoId, readComments)
 
   const resolveComment = useStableCallback(async (id: string) => {
     try {
@@ -836,6 +865,8 @@ export default function App({
         }
         onDelete={deleteComment}
         onResolve={resolveComment}
+        agentResolved={agentResolved}
+        onReopen={reopenComment}
         onRetry={(comment) => {
           void commentPersistence.retry(comment.id)
         }}

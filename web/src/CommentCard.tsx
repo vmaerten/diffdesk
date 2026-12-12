@@ -20,6 +20,7 @@ export default function CommentCard({
   onEdit,
   onDelete,
   onResolve,
+  onReopen,
   onRetry,
   collapsed = false,
   onToggle,
@@ -30,9 +31,12 @@ export default function CommentCard({
   state?: SaveState
   copied: boolean
   onCopy: (comment: ServedComment) => void
-  onEdit: (comment: ServedComment) => void
+  /** Absent where the comment cannot be edited in place. */
+  onEdit?: (comment: ServedComment) => void
   onDelete: (id: string) => void
   onResolve: (id: string) => void
+  /** Offered on a resolved comment in place of Resolve. */
+  onReopen?: (id: string) => void
   onRetry: (comment: ServedComment) => void
   collapsed?: boolean
   onToggle?: () => void
@@ -112,14 +116,25 @@ export default function CommentCard({
             </button>
           </>
         )}
-        <button
-          type="button"
-          className="comment-resolve"
-          title="Close this comment and keep it"
-          onClick={() => onResolve(comment.id)}
-        >
-          Resolve
-        </button>
+        {comment.status === 'resolved' && onReopen ? (
+          <button
+            type="button"
+            className="comment-reopen"
+            title="Bring this comment back into the review"
+            onClick={() => onReopen(comment.id)}
+          >
+            Reopen
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="comment-resolve"
+            title="Close this comment and keep it"
+            onClick={() => onResolve(comment.id)}
+          >
+            Resolve
+          </button>
+        )}
         <button
           type="button"
           className="comment-copy"
@@ -148,15 +163,17 @@ export default function CommentCard({
             <Icon name="more" />
           </summary>
           <div className="comment-menu-items">
-            <button
-              type="button"
-              onClick={() => {
-                closeMenu()
-                onEdit(comment)
-              }}
-            >
-              Edit
-            </button>
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu()
+                  onEdit(comment)
+                }}
+              >
+                Edit
+              </button>
+            )}
             <button
               type="button"
               className="danger-action"
@@ -177,6 +194,18 @@ export default function CommentCard({
           </div>
         )}
         <p>{comment.body}</p>
+        {comment.replies && comment.replies.length > 0 && (
+          <ol className="comment-replies" aria-label="Replies">
+            {comment.replies.map((reply) => (
+              <li key={reply.createdAt + reply.author} className={`comment-reply ${reply.author}`}>
+                <span className="comment-reply-author">
+                  {reply.author === 'agent' ? 'Agent' : 'You'}
+                </span>
+                <p>{reply.body}</p>
+              </li>
+            ))}
+          </ol>
+        )}
         {(comment.stale || comment.code.length === 0) && comment.anchor.length > 0 && (
           <details className="comment-original">
             <summary>Original code</summary>
