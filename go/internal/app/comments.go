@@ -16,6 +16,15 @@ const (
 	statusResolved = "resolved"
 )
 
+// Who wrote a reply, or resolved a comment: the agent changing the code, or the
+// reviewer who wrote the comment.
+const (
+	AuthorAgent    = "agent"
+	AuthorReviewer = "reviewer"
+)
+
+func validAuthor(author string) bool { return author == AuthorAgent || author == AuthorReviewer }
+
 type invalidComment string
 
 func (e invalidComment) Error() string { return string(e) }
@@ -67,16 +76,19 @@ func (c repositoryComments) create(ctx context.Context, review *Review, draft Co
 func (r *Review) branchComments(stored []Comment) []Comment {
 	comments := make([]Comment, 0, len(stored))
 	for _, comment := range stored {
-		branch := comment.Branch
-		if branch == "" {
-			_, branch, _ = strings.Cut(comment.Range, "..")
-			branch = strings.TrimPrefix(branch, "refs/heads/")
-		}
-		if branch == r.CommentBranch {
+		if commentBranch(comment) == r.CommentBranch {
 			comments = append(comments, comment)
 		}
 	}
 	return comments
+}
+
+func commentBranch(comment Comment) string {
+	if comment.Branch != "" {
+		return comment.Branch
+	}
+	_, branch, _ := strings.Cut(comment.Range, "..")
+	return strings.TrimPrefix(branch, "refs/heads/")
 }
 
 func (c repositoryComments) edit(ctx context.Context, review *Review, id, body string) (ServedComment, error) {
@@ -140,10 +152,14 @@ func findComment(comments []Comment, id string) (int, error) {
 	return found, nil
 }
 
-// setStatus resolves or reopens the comment whose ID starts with id.
-func (c repositoryComments) setStatus(ctx context.Context, id, status string) (Comment, error) {
+// setStatus resolves or reopens the comment whose ID starts with id; by says
+// who resolves it.
+func (c repositoryComments) setStatus(ctx context.Context, id, status, by string) (Comment, error) {
 	if status != statusOpen && status != statusResolved {
 		return Comment{}, invalidComment(fmt.Sprintf("Unknown comment status %q", status))
+	}
+	if status == statusResolved && !validAuthor(by) {
+		return Comment{}, invalidComment(fmt.Sprintf("Unknown author %q", by))
 	}
 	var saved Comment
 	_, err := c.store.Mutate(ctx, func(state *StoredState) error {
@@ -155,8 +171,56 @@ func (c repositoryComments) setStatus(ctx context.Context, id, status string) (C
 			state.Comments[i].SentAt = ""
 		}
 		state.Comments[i].Status = status
+		state.Comments[i].ResolvedBy = ""
+		if status == statusResolved {
+			state.Comments[i].ResolvedBy = by
+		}
 		saved = state.Comments[i]
 		return nil
 	})
 	return saved, err
+}
+
+// reply adds the same reply to every comment whose ID starts with one of ids,
+// all or none. The agent's reply can resolve them; the reviewer's reopens them,
+// so they go to the agent again. It reports how many comments of their branch
+// are still open.
+func (c repositoryComments) reply(ctx context.Context, ids []string, author, body string, resolve bool) (int, error) {
+	body = strings.TrimSpace(body)
+	if len(ids) == 0 || body == "" {
+		return 0, invalidComment("Comment IDs and a non-empty reply are required")
+	}
+	if !validAuthor(author) {
+		return 0, invalidComment(fmt.Sprintf("Unknown author %q", author))
+	}
+	open := 0
+	_, err := c.store.Mutate(ctx, func(state *StoredState) error {
+		found := make([]int, 0, len(ids))
+		for _, id := range ids {
+			i, err := findComment(state.Comments, id)
+			if err != nil {
+				return err
+			}
+			found = append(found, i)
+		}
+		now := time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
+		for _, i := range found {
+			comment := &state.Comments[i]
+			comment.Replies = append(comment.Replies, Reply{Author: author, Body: body, CreatedAt: now})
+			switch {
+			case resolve:
+				comment.Status, comment.ResolvedBy = statusResolved, author
+			case author == AuthorReviewer:
+				comment.Status, comment.ResolvedBy, comment.SentAt = statusOpen, "", ""
+			}
+		}
+		branch := commentBranch(state.Comments[found[0]])
+		for _, comment := range state.Comments {
+			if comment.Status == statusOpen && commentBranch(comment) == branch {
+				open++
+			}
+		}
+		return nil
+	})
+	return open, err
 }

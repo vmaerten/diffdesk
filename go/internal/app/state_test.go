@@ -49,7 +49,7 @@ func TestIndependentStoresSerializeTransactions(t *testing.T) {
 
 func TestFutureSchemaIsLeftUntouched(t *testing.T) {
 	s := stateFixture(t)
-	raw := []byte(`{"version":3,"viewed":{},"comments":[]}`)
+	raw := []byte(`{"version":4,"viewed":{},"comments":[]}`)
 	if err := os.WriteFile(s.path, raw, 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestVersionOneCommentsAreOpen(t *testing.T) {
 	if data, err := os.ReadFile(s.path); err != nil || json.Unmarshal(data, &written) != nil {
 		t.Fatalf("unreadable state: %v", err)
 	}
-	if written.Version != 2 || written.Comments[0].Status != "open" {
+	if written.Version != stateVersion || written.Comments[0].Status != "open" {
 		t.Fatalf("version 1 was not migrated: %+v", written)
 	}
 }
@@ -228,7 +228,8 @@ func TestConcurrentStateAndPersistence(t *testing.T) {
 }
 func TestCorruptionNotice(t *testing.T) {
 	unknownStatus := `{"version":2,"comments":[{"id":"c","path":"a.txt","side":"additions","start":1,"end":1,"anchor":[],"range":"main..f","createdAt":"t","status":"done"}]}`
-	for _, raw := range []string{"{", "null", `{"version":1,"comments":"wrong"}`, unknownStatus} {
+	unknownAuthor := `{"version":3,"comments":[{"id":"c","path":"a.txt","side":"additions","start":1,"end":1,"anchor":[],"range":"main..f","createdAt":"t","status":"open","replies":[{"author":"bot","body":"hi","createdAt":"t"}]}]}`
+	for _, raw := range []string{"{", "null", `{"version":1,"comments":"wrong"}`, unknownStatus, unknownAuthor} {
 		s := stateFixture(t)
 		if err := os.WriteFile(s.path, []byte(raw), 0600); err != nil {
 			t.Fatal(err)
