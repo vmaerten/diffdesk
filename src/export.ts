@@ -41,8 +41,9 @@ const lastReplies = (replies: Reply[]) =>
  * since the remark was written (`was:`). An agent reads the rest in the file it
  * is about to edit, and every quoted line would cost it tokens twice.
  *
- * No instruction to the reader either — "apply these" is the prompt of whoever
- * pastes this, and it is not this tool's place to write it for them.
+ * One instruction closes it: how to post an answer back, which the agent
+ * cannot guess. What to do with the comments stays the prompt of whoever sends
+ * them.
  */
 export function asText(comments: ServedComment[], { range }: { range: string }): string {
   if (comments.length === 0) return `No comments on ${range}.\n`
@@ -72,5 +73,10 @@ export function asText(comments: ServedComment[], { range }: { range: string }):
       block('was', comment.anchor)
   }
 
+  out.push('', ANSWER_LINE)
   return out.join('\n') + '\n'
 }
+
+/** As go/internal/app/export.go's answerLine. */
+const ANSWER_LINE =
+  'Answer each comment here as usual, then post the same answer: diffdesk comments reply <id> "<answer>", with --resolve once it is done.'

@@ -16,7 +16,7 @@
       { "id": "unavailable", "path": "renamed name.txt", "side": "additions", "start": 9, "end": 9, "body": "No current line", "anchor": ["gone"], "code": [], "stale": true, "range": "main..feature", "createdAt": "2026-01-01T00:00:00.000Z", "status": "open" },
       { "id": "empty-anchor", "path": "renamed name.txt", "side": "deletions", "start": 9, "end": 9, "body": "Same position", "anchor": [], "code": [], "stale": true, "range": "main..feature", "createdAt": "2026-01-01T00:00:00.000Z", "status": "open" }
     ],
-    "text": "5 comments on main..feature\n\ndeleted renamed name.txt:1 (removed lines)\nBefore rename\ncode:\n  before\n\nstale renamed name.txt:2-3 · resolved by agent\nChanged\n\n<markup> & text\nreviewer: Still vague.\nagent: Now entries.\nwas:\n  old two\n  old three\n\nunavaila renamed name.txt:9\nNo current line\nwas:\n  gone\n\nempty-an renamed name.txt:9 (removed lines)\nSame position\n\noutside é.txt:7\nOutside this diff\nwas:\n  original\n",
+    "text": "5 comments on main..feature\n\ndeleted renamed name.txt:1 (removed lines)\nBefore rename\ncode:\n  before\n\nstale renamed name.txt:2-3 · resolved by agent\nChanged\n\n<markup> & text\nreviewer: Still vague.\nagent: Now entries.\nwas:\n  old two\n  old three\n\nunavaila renamed name.txt:9\nNo current line\nwas:\n  gone\n\nempty-an renamed name.txt:9 (removed lines)\nSame position\n\noutside é.txt:7\nOutside this diff\nwas:\n  original\n\nAnswer each comment here as usual, then post the same answer: diffdesk comments reply <id> \"<answer>\", with --resolve once it is done.\n",
     "export": {
       "repo": "/tmp/repo é",
       "range": "main..feature",
@@ -37,7 +37,7 @@
       { "id": "file-comment", "path": "a.txt", "side": "additions", "start": 0, "end": 0, "body": "Split this file", "anchor": [], "code": [], "stale": false, "range": "main..feature", "createdAt": "2026-01-01T00:00:00.000Z", "status": "open" },
       { "id": "review-comment", "path": "", "side": "additions", "start": 0, "end": 0, "body": "Simplify the naming everywhere", "anchor": [], "code": [], "stale": false, "range": "main..feature", "createdAt": "2026-01-01T00:00:00.000Z", "status": "resolved" }
     ],
-    "text": "3 comments on main..feature\n\nreview-c (whole review) · resolved\nSimplify the naming everywhere\n\nfile-com a.txt (whole file)\nSplit this file\n\nline-com a.txt:2\nHere\n",
+    "text": "3 comments on main..feature\n\nreview-c (whole review) · resolved\nSimplify the naming everywhere\n\nfile-com a.txt (whole file)\nSplit this file\n\nline-com a.txt:2\nHere\n\nAnswer each comment here as usual, then post the same answer: diffdesk comments reply <id> \"<answer>\", with --resolve once it is done.\n",
     "export": {
       "repo": "/tmp/repo",
       "range": "main..feature",
