@@ -9,7 +9,7 @@
 - See the agent's answers as they come: each comment shows its replies in the window without a reload, and comments the agent resolved wait in a folded **Resolved by the agent** section of the panel, with **Reopen**. ([#342](https://github.com/vmaerten/diffdesk/pull/342))
 - Agents know how to answer you: the text that Send, Copy and `diffdesk comments` share ends with a line asking the agent to post each answer with `diffdesk comments reply`. ([#343](https://github.com/vmaerten/diffdesk/pull/343))
 - See which agent answered: a reply shows the name and mark of its tool, such as Claude Code or Codex, found from the agent's environment or given with `--as`. ([#344](https://github.com/vmaerten/diffdesk/pull/344))
-- Answer the agent from the window: **Reply** under its answer in the comments panel reopens the comment for the next Send, and **Reopen** on a comment it resolved asks you why. ([#345](https://github.com/vmaerten/diffdesk/pull/345))
+- Answer the agent from the window: **Reply** under its answer, in the comments panel or in the thread under the line, reopens the comment for the next Send, and **Reopen** on a comment it resolved asks you why. ([#345](https://github.com/vmaerten/diffdesk/pull/345), [#347](https://github.com/vmaerten/diffdesk/pull/347))
 - Find the debug log without a path to type: Settings → Diagnostics has **Show in Finder**, which selects `debug.log`, or opens its folder before anything has been logged. ([#334](https://github.com/vmaerten/diffdesk/pull/334))
 
 ## 0.12.0

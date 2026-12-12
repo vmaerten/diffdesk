@@ -543,6 +543,7 @@ export default function App({
     onSubmit: submitComment,
     onDelete: deleteComment,
     onResolve: resolveComment,
+    onReply: replyToComment,
     onRetry: (comment) => {
       void commentPersistence.retry(comment.id)
     },

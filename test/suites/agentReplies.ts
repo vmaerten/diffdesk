@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { StoredState } from '../../src/types.ts'
-import { COMMENTS_OPEN, poll, type Suite } from '../harness.ts'
+import { clickTreeRow, COMMENTS_OPEN, frames, poll, settled, type Suite } from '../harness.ts'
 
 /** What the agent writes from the terminal shows up in the open window, without a reload. */
 export default {
@@ -133,6 +133,50 @@ export default {
       'Escape drops a reply without saving it',
       (await page.$('[data-comment-id="replied"] .comment-reply-form')) === null &&
         read().comments.find((comment) => comment.id === 'replied')?.replies?.length === 1,
+    )
+
+    // ---- the same, from the thread under the line in the diff -----------------
+    await page.click('[aria-label="Close comments"]')
+    await clickTreeRow(page, 'src/core/cache.ts')
+    const inDiff = '.diff [data-comment-id="replied"]'
+    // Real clicks, which land on whatever is drawn there: wait for the scroll to stop.
+    const still = (selector: string) =>
+      poll(
+        async () => {
+          const top = () =>
+            page.$eval(selector, (el) => el.getBoundingClientRect().top).catch(() => null)
+          const before = await top()
+          await frames(page)
+          return before !== null && before === (await top())
+        },
+        (stopped) => stopped,
+      )
+    await page.waitForSelector(`${inDiff} .comment-reply-open`)
+    await settled(page)
+    await still(`${inDiff} .comment-reply-open`)
+    await page.click(`${inDiff} .comment-reply-open`)
+    await page.waitForSelector(`${inDiff} .comment-reply-form textarea`)
+    await page.keyboard.type('Use policy.ts for the TTL too.')
+    // The button sits at the foot of the grown card: a pane that did not
+    // remeasure it would draw the next code rows over it and take the click.
+    const submit = `${inDiff} .comment-reply-form button[type="submit"]`
+    await still(submit)
+    await page.click(submit)
+    const fromDiff = await poll(
+      async () => read().comments.find((comment) => comment.id === 'replied'),
+      (comment) => comment?.replies?.length === 2,
+    )
+    check(
+      'Reply under a thread in the diff saves the answer, its field clear of the code',
+      fromDiff?.replies?.[1]?.author === 'reviewer' &&
+        fromDiff.replies[1].body === 'Use policy.ts for the TTL too.',
+    )
+    check(
+      '  and shows it in that thread',
+      (await poll(
+        () => page.$(`${inDiff} .comment-reply.reviewer`),
+        (found) => found !== null,
+      )) !== null,
     )
   },
 } satisfies Suite

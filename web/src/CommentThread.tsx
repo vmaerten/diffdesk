@@ -39,6 +39,10 @@ interface Props {
   onDelete: (id: string) => void
   onResolve: (id: string) => void
   onRetry: (comment: ServedComment) => void
+  /** The comment whose reply field is open, if one in this review is. */
+  replying: string | null
+  onReplying: (id: string | null) => void
+  onReply: (id: string, body: string) => void
 }
 
 export default function CommentThread({
@@ -57,6 +61,9 @@ export default function CommentThread({
   onDelete,
   onResolve,
   onRetry,
+  replying,
+  onReplying,
+  onReply,
 }: Props) {
   const area = useRef<HTMLTextAreaElement>(null)
   const draftKey = composing ? `${composing.key}:${composing.editing ?? 'new'}` : ''
@@ -84,6 +91,17 @@ export default function CommentThread({
             onDelete={onDelete}
             onResolve={onResolve}
             onRetry={onRetry}
+            reply={{
+              open: replying === comment.id,
+              onOpen: () => onReplying(comment.id),
+              onClose: () => {
+                drafts.current.delete(`reply:${comment.id}`)
+                onReplying(null)
+              },
+              onSend: onReply,
+              draft: drafts.current.get(`reply:${comment.id}`),
+              onDraft: (text) => drafts.current.set(`reply:${comment.id}`, text),
+            }}
           />
         )
       })}

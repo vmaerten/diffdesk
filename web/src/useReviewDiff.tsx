@@ -65,6 +65,7 @@ interface ReviewDiffOptions {
   onSubmit: (comment: CommentSubmission) => void
   onDelete: (id: string) => void
   onResolve: (id: string) => void
+  onReply: (id: string, body: string) => void
   onRetry: (comment: ServedComment) => void
   onRevealFile: (path: string) => void
   /** Opens a comment on the whole file, in the comments panel. */
@@ -132,6 +133,7 @@ export function useReviewDiff({
   onSubmit,
   onDelete: deleteComment,
   onResolve: resolveComment,
+  onReply: replyToComment,
   onRetry: save,
   onRevealFile: revealFile,
   onCommentFile: commentFile,
@@ -157,6 +159,7 @@ export function useReviewDiff({
     setRevealedPath(null)
   }, [viewed, data?.range])
   const [composer, setComposer] = useState<Composer | null>(savedView?.composer ?? null)
+  const [replying, setReplying] = useState<string | null>(null)
   const collapseStorageKey = `diffdesk.collapsed-comments:${repoId}`
   const [collapsedComments, setCollapsedComments] = useState<Set<string>>(() => {
     try {
@@ -347,6 +350,15 @@ export function useReviewDiff({
     // card appear on a line that has no comment yet.
     if (composer) add(composer.path, composer.side, composer.end)
 
+    // What else sets a card's height: its replies, and an open reply field.
+    const threadHeights = new Map<string, string>()
+    for (const thread of threads.values()) {
+      for (const comment of thread) {
+        const height = `${comment.id}:${comment.replies?.length ?? 0}${comment.id === replying ? 'r' : ''}`
+        threadHeights.set(comment.path, `${threadHeights.get(comment.path) ?? ''} ${height}`)
+      }
+    }
+
     const fingerprints = new Map<string, string>()
     for (const [path, list] of byPath) {
       // A stable order: the library keys the wrapper of each card by index, so a
@@ -357,8 +369,8 @@ export function useReviewDiff({
       )
       fingerprints.set(path, list.map((a) => `${a.side[0]}${a.lineNumber}`).join(','))
     }
-    return { byPath, fingerprints }
-  }, [threads, composer])
+    return { byPath, fingerprints, threadHeights }
+  }, [threads, composer, replying])
 
   // Hydration mutates FileDiffMetadata in place, including its line arrays and
   // hunk offsets. Search retains a separate snapshot of the initial patch.
@@ -424,7 +436,7 @@ export function useReviewDiff({
         // therefore costs nothing here: only the identity of `renderAnnotation`
         // changes, and that re-renders the card alone. Folding a comment changes
         // its height, so it also moves the version to remeasure the code rows.
-        const key = `${collapsed ? 'c' : '-'} ${annotations.fingerprints.get(item.path) ?? ''} ${JSON.stringify(foldedByPath.get(item.path) ?? [])}`
+        const key = `${collapsed ? 'c' : '-'} ${annotations.fingerprints.get(item.path) ?? ''} ${annotations.threadHeights.get(item.path) ?? ''} ${JSON.stringify(foldedByPath.get(item.path) ?? [])}`
         const previous = versions.current.get(item.path)
         const version =
           previous === undefined || previous.key === key
@@ -926,6 +938,9 @@ export function useReviewDiff({
           onDelete={deleteComment}
           onResolve={resolveComment}
           onRetry={save}
+          replying={replying}
+          onReplying={setReplying}
+          onReply={replyToComment}
         />
       )
     },
@@ -944,6 +959,8 @@ export function useReviewDiff({
       editComment,
       deleteComment,
       resolveComment,
+      replying,
+      replyToComment,
       save,
       collapsedComments,
       toggleComment,
