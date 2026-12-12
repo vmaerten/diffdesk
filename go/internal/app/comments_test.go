@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestRepositoryCommentLifecycle(t *testing.T) {
@@ -177,17 +178,59 @@ func TestCommentResolution(t *testing.T) {
 		}
 	}
 	var invalid invalidComment
-	if _, err := comments.setStatus(ctx, "a1b2", statusResolved); !errors.As(err, &invalid) {
+	if _, err := comments.setStatus(ctx, "a1b2", statusResolved, AuthorReviewer); !errors.As(err, &invalid) {
 		t.Fatalf("ambiguous prefix: %v", err)
 	}
-	if _, err := comments.setStatus(ctx, "a1b", statusResolved); !errors.Is(err, errCommentMissing) {
+	if _, err := comments.setStatus(ctx, "a1b", statusResolved, AuthorReviewer); !errors.Is(err, errCommentMissing) {
 		t.Fatalf("prefix under four characters: %v", err)
 	}
-	if saved, err := comments.setStatus(ctx, "a1b2c3", statusResolved); err != nil || saved.Status != statusResolved || saved.Body != "rename" {
+	if saved, err := comments.setStatus(ctx, "a1b2c3", statusResolved, AuthorReviewer); err != nil || saved.Status != statusResolved || saved.Body != "rename" {
 		t.Fatalf("resolve: %+v %v", saved, err)
 	}
-	if saved, err := comments.setStatus(ctx, "a1b2c3d4-one", statusOpen); err != nil || saved.Status != statusOpen {
+	if saved, err := comments.setStatus(ctx, "a1b2c3d4-one", statusOpen, ""); err != nil || saved.Status != statusOpen {
 		t.Fatalf("reopen: %+v %v", saved, err)
+	}
+}
+
+func TestReplies(t *testing.T) {
+	ctx := context.Background()
+	repo := fixture(t)
+	comments := repositoryComments{store: storeFor(repo)}
+	review := compare(t, repo, false)
+	for _, id := range []string{"aaaa1111", "bbbb2222", "cccc3333"} {
+		if _, err := comments.create(ctx, review, Comment{ID: id, Path: "context.txt", Side: "additions", Start: 80, End: 80, Range: review.Range, Body: id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := comments.reply(ctx, []string{"aaaa", "zzzz"}, AuthorAgent, "done", true); !errors.Is(err, errCommentMissing) {
+		t.Fatalf("an unknown ID: %v", err)
+	}
+	state, _, _ := comments.store.Snapshot()
+	if len(state.Comments[0].Replies) != 0 {
+		t.Fatal("a reply that failed for one ID was kept for another")
+	}
+	if open, err := comments.reply(ctx, []string{"aaaa", "bbbb"}, AuthorAgent, " Renamed. ", true); err != nil || open != 1 {
+		t.Fatalf("agent reply: %d %v", open, err)
+	}
+	if _, err := comments.markSent(ctx, []string{"aaaa1111"}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if open, err := comments.reply(ctx, []string{"aaaa"}, AuthorReviewer, "Not quite.", false); err != nil || open != 2 {
+		t.Fatalf("reviewer reply: %d %v", open, err)
+	}
+	state, _, _ = comments.store.Snapshot()
+	first, second := state.Comments[0], state.Comments[1]
+	if len(first.Replies) != 2 || first.Replies[0] != (Reply{Author: AuthorAgent, Body: "Renamed.", CreatedAt: first.Replies[0].CreatedAt}) {
+		t.Fatalf("thread: %+v", first.Replies)
+	}
+	if first.Status != statusOpen || first.ResolvedBy != "" || first.SentAt != "" {
+		t.Fatalf("a reviewer reply reopens the comment for the agent: %+v", first)
+	}
+	if second.Status != statusResolved || second.ResolvedBy != AuthorAgent {
+		t.Fatalf("the agent resolved it: %+v", second)
+	}
+	if saved, err := comments.setStatus(ctx, "bbbb", statusOpen, ""); err != nil || saved.ResolvedBy != "" {
+		t.Fatalf("reopen keeps who resolved it: %+v %v", saved, err)
 	}
 }
 

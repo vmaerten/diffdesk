@@ -34,6 +34,9 @@ func TestTerminalCommandsAnswerWithoutTheApp(t *testing.T) {
 }
 
 func TestResolveFromTheTerminal(t *testing.T) {
+	// Run as the reviewer, even when the tests run inside an agent.
+	t.Setenv("CLAUDECODE", "")
+	t.Setenv("AI_AGENT", "")
 	ctx := context.Background()
 	repo := fixtureRepo(t, "resolve")
 	state := `{"version":1,"viewed":{},"comments":[{"id":"c0ffee00-1","path":"hello.txt","side":"additions","start":1,"end":1,"body":"Say hello","anchor":["after"],"range":"main..main","branch":"main","createdAt":"t"}]}`
@@ -65,5 +68,19 @@ func TestResolveFromTheTerminal(t *testing.T) {
 	}
 	if _, err := run("resolve", "--repo", repo); err == nil || !strings.Contains(err.Error(), "usage") {
 		t.Fatalf("resolve without an ID: %v", err)
+	}
+
+	t.Setenv("CLAUDECODE", "1")
+	if out, err := run("reply", "c0ffee", "Said hello.", "--resolve", "--repo", repo); err != nil || out != "ok, 0 open left\n" {
+		t.Fatalf("reply: %v %q", err, out)
+	}
+	if out, err := run("--all", "--repo", repo, "--base", "HEAD"); err != nil || !strings.Contains(out, "c0ffee00 hello.txt:1 · resolved by agent\nSay hello\nagent: Said hello.\n") {
+		t.Fatalf("the agent's reply and resolution: %v\n%s", err, out)
+	}
+	if out, err := run("reply", "c0ffee", "Not yet.", "--as", "reviewer", "--repo", repo); err != nil || out != "ok, 1 open left\n" {
+		t.Fatalf("reviewer reply reopens: %v %q", err, out)
+	}
+	if _, err := run("reply", "c0ffee", "--repo", repo); err == nil || !strings.Contains(err.Error(), "usage") {
+		t.Fatalf("reply without a message: %v", err)
 	}
 }

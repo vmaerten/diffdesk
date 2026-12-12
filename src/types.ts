@@ -162,6 +162,19 @@ export interface Comment {
   status?: CommentStatus
   /** When it last went to an agent; editing or reopening it clears this. */
   sentAt?: string
+  /** The thread under the comment, oldest first. */
+  replies?: Reply[]
+  /** Who resolved it, while it is resolved. */
+  resolvedBy?: Author
+}
+
+/** The agent changing the code, or the reviewer who wrote the comment. */
+export type Author = 'agent' | 'reviewer'
+
+export interface Reply {
+  author: Author
+  body: string
+  createdAt: string
 }
 
 /** A Rex pane running Claude Code, as `GET agents` lists it. */
