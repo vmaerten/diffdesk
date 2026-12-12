@@ -95,9 +95,7 @@ export default {
       check('two agents leave the target open', (await status()) === 'No agent chosen')
       await page.click('.agent-send')
       await page.waitForSelector('.agent-picker[open]')
-      const rows = await page.$$eval('.agent-picker .agent-row', (rows) =>
-        rows.map((row) => row.textContent),
-      )
+      const rows = await page.$$('.agent-picker .agent-row')
       check('the picker lists both agents', rows.length === 2)
       await page.click('.agent-picker li:nth-child(2) .agent-row')
       await poll(status, (text) => text.startsWith('Sent 1'))
