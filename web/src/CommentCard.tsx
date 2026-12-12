@@ -3,6 +3,7 @@ import type { ServedComment } from '../../src/types.ts'
 import { wholeFile } from '../../src/export.ts'
 import type { SaveState } from './commentPersistence.ts'
 import Icon from './Icon.tsx'
+import ReplyAuthor from './ReplyAuthor.tsx'
 
 export const lineLabel = (start: number, end: number) =>
   start === end ? `L${start}` : `L${start}–L${end}`
@@ -198,9 +199,7 @@ export default function CommentCard({
           <ol className="comment-replies" aria-label="Replies">
             {comment.replies.map((reply) => (
               <li key={reply.createdAt + reply.author} className={`comment-reply ${reply.author}`}>
-                <span className="comment-reply-author">
-                  {reply.author === 'agent' ? 'Agent' : 'You'}
-                </span>
+                <ReplyAuthor reply={reply} />
                 <p>{reply.body}</p>
               </li>
             ))}

@@ -225,12 +225,12 @@ func SetCommentStatus(ctx context.Context, repoPath, id, status, by string, stdo
 // ReplyToComments adds the same reply to every comment whose ID starts with one
 // of ids, from the terminal. One line comes back, so an agent need not list the
 // comments again to know whether it is done.
-func ReplyToComments(ctx context.Context, repoPath string, ids []string, author, body string, resolve bool, stdout io.Writer) error {
+func ReplyToComments(ctx context.Context, repoPath string, ids []string, author, harness, body string, resolve bool, stdout io.Writer) error {
 	repo, err := openRepository(ctx, repoPath)
 	if err != nil {
 		return err
 	}
-	open, err := (repositoryComments{store: storeFor(repo)}).reply(ctx, ids, author, body, resolve)
+	open, err := (repositoryComments{store: storeFor(repo)}).reply(ctx, ids, author, harness, body, resolve)
 	if err != nil {
 		return err
 	}

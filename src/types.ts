@@ -173,6 +173,8 @@ export type Author = 'agent' | 'reviewer'
 
 export interface Reply {
   author: Author
+  /** The agent's tool, such as claude-code or codex, when known. */
+  harness?: string
   body: string
   createdAt: string
 }

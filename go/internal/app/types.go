@@ -88,7 +88,9 @@ type Comment struct {
 	ResolvedBy string `json:"resolvedBy,omitempty"`
 }
 type Reply struct {
-	Author    string `json:"author"`
+	Author string `json:"author"`
+	// Harness names the agent's tool, such as claude-code or codex, when known.
+	Harness   string `json:"harness,omitempty"`
 	Body      string `json:"body"`
 	CreatedAt string `json:"createdAt"`
 }

@@ -173,7 +173,7 @@ func TestAPIFollowsRepliesWrittenElsewhere(t *testing.T) {
 	}
 	before := modified()
 	requireStatus(t, api(t, s, "POST", "comments", Comment{ID: "c1", Path: f.Path, Side: "additions", Start: 90, End: 90, Range: r.Range, Body: "review"}), 200)
-	if _, err := (repositoryComments{store: s.store}).reply(context.Background(), []string{"c1"}, AuthorAgent, "done", true); err != nil {
+	if _, err := (repositoryComments{store: s.store}).reply(context.Background(), []string{"c1"}, AuthorAgent, "", "done", true); err != nil {
 		t.Fatal(err)
 	}
 	if after := modified(); after == "" || after == before {
