@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
-import type { Comment, ServedComment } from '../../src/types.ts'
+import type { Comment, CommentStatus, ServedComment } from '../../src/types.ts'
 import { debugLog } from './debugLog.ts'
 
 export type SaveState = 'saving' | 'failed'
@@ -11,7 +11,7 @@ export type CommentSubmission = Pick<Comment, 'path' | 'side' | 'start' | 'end' 
 interface CommentTransport {
   save: (comment: ServedComment, query: string, editing: boolean) => Promise<ServedComment>
   remove: (id: string) => Promise<void>
-  resolve: (id: string) => Promise<Comment>
+  setStatus: (id: string, status: CommentStatus) => Promise<Comment>
 }
 
 interface PendingSave {
@@ -97,6 +97,43 @@ export function createCommentPersistence(transport: CommentTransport) {
       }
       entry.changedAt = ++clock
       if (local.get(comment.id) === entry) publish()
+    })
+  }
+
+  const setStatus = (id: string, status: CommentStatus) => {
+    const comment = snapshot.comments.find((item) => item.id === id)
+    if (!comment) return Promise.resolve()
+    const previous = local.get(id)
+    const entry: PendingSave = {
+      kind: 'save',
+      branch,
+      comment: {
+        ...comment,
+        status,
+        resolvedBy: status === 'resolved' ? 'reviewer' : undefined,
+      },
+      query: '',
+      editing: true,
+      status: 'saving',
+      changedAt: ++clock,
+    }
+    local.set(id, entry)
+    publish()
+    return enqueue(id, async () => {
+      try {
+        const saved = await transport.setStatus(id, status)
+        entry.comment = { ...entry.comment, status: saved.status, resolvedBy: saved.resolvedBy }
+        entry.status = null
+      } catch (error) {
+        if (local.get(id) === entry) {
+          if (previous) local.set(id, previous)
+          else local.delete(id)
+          publish()
+        }
+        throw error
+      }
+      entry.changedAt = ++clock
+      if (local.get(id) === entry) publish()
     })
   }
 
@@ -216,38 +253,9 @@ export function createCommentPersistence(transport: CommentTransport) {
       publish()
     },
     /** Optimistic like a delete: the comment leaves the review, and comes back if the write fails. */
-    resolve: (id: string) => {
-      const comment = snapshot.comments.find((item) => item.id === id)
-      if (!comment) return Promise.resolve()
-      const previous = local.get(id)
-      const entry: PendingSave = {
-        kind: 'save',
-        branch,
-        comment: { ...comment, status: 'resolved' },
-        query: '',
-        editing: true,
-        status: 'saving',
-        changedAt: ++clock,
-      }
-      local.set(id, entry)
-      publish()
-      return enqueue(id, async () => {
-        try {
-          const saved = await transport.resolve(id)
-          entry.comment = { ...entry.comment, status: saved.status }
-          entry.status = null
-        } catch (error) {
-          if (local.get(id) === entry) {
-            if (previous) local.set(id, previous)
-            else local.delete(id)
-            publish()
-          }
-          throw error
-        }
-        entry.changedAt = ++clock
-        if (local.get(id) === entry) publish()
-      })
-    },
+    resolve: (id: string) => setStatus(id, 'resolved'),
+    /** Optimistic too: a comment the agent resolved comes back into the review. */
+    reopen: (id: string) => setStatus(id, 'open'),
   }
 }
 
@@ -282,8 +290,9 @@ export function createRepositoryCommentPersistence(repoId: string | null): Comme
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
     },
-    resolve: async (id) => {
-      const response = await fetch(`/r/${repoId}/api/comments/resolve`, {
+    setStatus: async (id, status) => {
+      const verb = status === 'resolved' ? 'resolve' : 'reopen'
+      const response = await fetch(`/r/${repoId}/api/comments/${verb}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ id }),

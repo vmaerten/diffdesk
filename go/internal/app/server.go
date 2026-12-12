@@ -10,6 +10,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -120,7 +121,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	route := strings.TrimPrefix(r.URL.Path, prefix+"/api/")
 	// Only routes that read a comparison pay for Git. Every reader uses this result.
 	var review *Review
-	if (r.Method == "GET" && (route == "diff" || route == "diff-files")) || (route == "comments" && (r.Method == "POST" || r.Method == "PATCH")) {
+	if (r.Method == "GET" && (route == "diff" || route == "diff-files" || route == "comments")) || (route == "comments" && (r.Method == "POST" || r.Method == "PATCH")) {
 		review, err = s.repo.Resolve(r.Context(), selection)
 		if err != nil {
 			fail(w, 422, err)
@@ -393,7 +394,21 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(w, 200, map[string]any{"comment": saved})
-	case route == "comments/resolve" && r.Method == "POST":
+	case route == "state" && r.Method == "GET":
+		// Polled by the window: a reply written from the terminal changes the file.
+		modified := ""
+		if info, err := os.Stat(s.store.path); err == nil {
+			modified = strconv.FormatInt(info.ModTime().UnixNano(), 10)
+		}
+		reply(w, 200, map[string]string{"modified": modified})
+	case route == "comments" && r.Method == "GET":
+		state, _, err := s.store.Snapshot()
+		if err != nil {
+			fail(w, 500, err)
+			return
+		}
+		reply(w, 200, map[string]any{"comments": review.Comments(r.Context(), review.branchComments(state.Comments)), "commentBranch": review.CommentBranch})
+	case (route == "comments/resolve" || route == "comments/reopen") && r.Method == "POST":
 		var body struct {
 			ID string `json:"id"`
 		}
@@ -401,7 +416,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400, err)
 			return
 		}
-		saved, err := (repositoryComments{store: s.store}).setStatus(r.Context(), body.ID, statusResolved, AuthorReviewer)
+		status, by := statusResolved, AuthorReviewer
+		if route == "comments/reopen" {
+			status, by = statusOpen, ""
+		}
+		saved, err := (repositoryComments{store: s.store}).setStatus(r.Context(), body.ID, status, by)
 		if err != nil {
 			failComment(w, err)
 			return

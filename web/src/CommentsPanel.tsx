@@ -32,6 +32,8 @@ export default function CommentsPanel({
   onUpdate,
   onDelete,
   onResolve,
+  agentResolved,
+  onReopen,
   onRetry,
   composing,
   onCompose,
@@ -53,6 +55,9 @@ export default function CommentsPanel({
   onUpdate: (comment: ServedComment, body: string) => void
   onDelete: (id: string) => void
   onResolve: (id: string) => void
+  /** Comments the agent resolved: out of the review, kept here to check. */
+  agentResolved: ServedComment[]
+  onReopen: (id: string) => void
   onRetry: (comment: ServedComment) => void
   /** The file a new comment is being written on; '' for the whole review. */
   composing: string | null
@@ -291,6 +296,27 @@ export default function CommentsPanel({
               )}
             </section>
           ))}
+        {open && agentResolved.length > 0 && (
+          <details className="agent-resolved">
+            <summary>
+              Resolved by the agent <span className="counter">{agentResolved.length}</span>
+            </summary>
+            {agentResolved.map((comment) => (
+              <CommentCard
+                key={comment.id}
+                comment={comment}
+                currentRange={currentRange}
+                state={saving.get(comment.id)}
+                copied={copied === comment.id}
+                onCopy={onCopy}
+                onDelete={onDelete}
+                onResolve={onResolve}
+                onReopen={onReopen}
+                onRetry={onRetry}
+              />
+            ))}
+          </details>
+        )}
       </div>
       {toolbar}
       {target}

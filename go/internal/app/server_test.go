@@ -161,3 +161,33 @@ func TestCorruptStateIsReported(t *testing.T) {
 		t.Fatal("corruption notice not served")
 	}
 }
+
+func TestAPIFollowsRepliesWrittenElsewhere(t *testing.T) {
+	s := testServer(t)
+	r := compare(t, s.repo, false)
+	f := statFor(t, r, "context.txt")
+	modified := func() string {
+		var body struct{ Modified string }
+		_ = json.Unmarshal(api(t, s, "GET", "state", nil).Body.Bytes(), &body)
+		return body.Modified
+	}
+	before := modified()
+	requireStatus(t, api(t, s, "POST", "comments", Comment{ID: "c1", Path: f.Path, Side: "additions", Start: 90, End: 90, Range: r.Range, Body: "review"}), 200)
+	if _, err := (repositoryComments{store: s.store}).reply(context.Background(), []string{"c1"}, AuthorAgent, "done", true); err != nil {
+		t.Fatal(err)
+	}
+	if after := modified(); after == "" || after == before {
+		t.Fatalf("the state's date did not move: %q %q", before, after)
+	}
+	w := api(t, s, "GET", "comments", nil)
+	requireStatus(t, w, 200)
+	var payload struct{ Comments []ServedComment }
+	if err := json.Unmarshal(w.Body.Bytes(), &payload); err != nil || len(payload.Comments) != 1 || payload.Comments[0].ResolvedBy != AuthorAgent || len(payload.Comments[0].Replies) != 1 {
+		t.Fatalf("comments: %+v %v", payload, err)
+	}
+	w = api(t, s, "POST", "comments/reopen", map[string]string{"id": "c1"})
+	requireStatus(t, w, 200)
+	if !strings.Contains(w.Body.String(), `"status":"open"`) || strings.Contains(w.Body.String(), "resolvedBy") {
+		t.Fatalf("reopen: %s", w.Body.String())
+	}
+}
