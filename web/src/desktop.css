@@ -2451,8 +2451,11 @@ button.stack-branch:focus-visible::after {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.agent-target .link {
+.agent-target .beta-badge {
   margin-left: auto;
+}
+.agent-target .beta-badge,
+.agent-target .link {
   flex-shrink: 0;
 }
 .agent-dot {

@@ -59,6 +59,8 @@ Variante A de la maquette :
 - Les cartes envoyées portent Sent, l'heure au survol. La ligne de la cible dit « Sent N to … » quelques secondes au lieu du toast de la maquette : c'est là que l'œil est déjà.
 - Rejetées : B (l'agent en pill dans la barre de titre, loin du panel où naissent les commentaires) et C (une sheet à chaque envoi, un clic de trop une fois l'agent choisi).
 
+En beta, comme le code intelligence : un badge Beta sur la ligne de la cible, et « beta » dans le guide, les raccourcis et le CHANGELOG. Pas de réglage pour l'activer : sans Rex, rien ne s'affiche.
+
 Partout : Review › Send Comments to Agent (⇧⌘↩), aussi dans ⌘K. Les éditeurs de commentaire valident sur ⌘↩ sans regarder Shift, mais le raccourci du menu passe avant : ⇧⌘↩ dans un éditeur envoie, il ne valide pas.
 
 ### Côté Go

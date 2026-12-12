@@ -133,6 +133,7 @@ export default function CommentsPanel({
             ? `→ ${agentLabel(agent.target)} · ${agent.target.state}`
             : 'No agent chosen'}
       </span>
+      <span className="beta-badge">Beta</span>
       <button type="button" className="link" onClick={agent.onChange}>
         {agent.target ? 'Change…' : 'Choose…'}
       </button>

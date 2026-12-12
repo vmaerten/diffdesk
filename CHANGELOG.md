@@ -4,7 +4,7 @@
 
 ### ✨ Features
 
-- Send your comments straight to the agent: in [Rex](https://www.superlogical.com/rex), **Send to agent** (`Shift+Cmd+Return`) in the comments panel pastes the open comments not sent yet into the prompt of the Claude Code session working on the branch, asks which one when several are, and marks them **Sent**. ([#337](https://github.com/vmaerten/diffdesk/pull/337))
+- Send your comments straight to the agent, in beta: in [Rex](https://www.superlogical.com/rex), **Send to agent** (`Shift+Cmd+Return`) in the comments panel pastes the open comments not sent yet into the prompt of the Claude Code session working on the branch, asks which one when several are, and marks them **Sent**. ([#337](https://github.com/vmaerten/diffdesk/pull/337))
 - Find the debug log without a path to type: Settings → Diagnostics has **Show in Finder**, which selects `debug.log`, or opens its folder before anything has been logged. ([#334](https://github.com/vmaerten/diffdesk/pull/334))
 
 ## 0.12.0
