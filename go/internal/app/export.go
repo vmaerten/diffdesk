@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -214,9 +215,10 @@ func SetCommentStatus(ctx context.Context, repoPath, id, status, by string, stdo
 	if err != nil {
 		return err
 	}
-	saved, err := (repositoryComments{store: storeFor(repo)}).setStatus(ctx, id, status, by)
+	store := storeFor(repo)
+	saved, err := (repositoryComments{store: store}).setStatus(ctx, id, status, by)
 	if err != nil {
-		return err
+		return notInCheckout(err, store, repo, []string{id})
 	}
 	_, err = fmt.Fprintf(stdout, "%s %s\n", shortID(saved.ID), saved.Status)
 	return err
@@ -230,10 +232,30 @@ func ReplyToComments(ctx context.Context, repoPath string, ids []string, author,
 	if err != nil {
 		return err
 	}
-	open, err := (repositoryComments{store: storeFor(repo)}).reply(ctx, ids, author, harness, body, resolve)
+	store := storeFor(repo)
+	open, err := (repositoryComments{store: store}).reply(ctx, ids, author, harness, body, resolve)
 	if err != nil {
-		return err
+		return notInCheckout(err, store, repo, ids)
 	}
 	_, err = fmt.Fprintf(stdout, "ok, %d open left\n", open)
 	return err
+}
+
+// notInCheckout names the IDs the checkout lacks: each worktree keeps its own
+// comments, so an agent run from another one finds none of the reviewer's.
+func notInCheckout(err error, store *Store, repo Repository, ids []string) error {
+	if !errors.Is(err, errCommentMissing) {
+		return err
+	}
+	state, _, readErr := store.Snapshot()
+	if readErr != nil {
+		return err
+	}
+	var missing []string
+	for _, id := range ids {
+		if _, findErr := findComment(state.Comments, id); errors.Is(findErr, errCommentMissing) {
+			missing = append(missing, id)
+		}
+	}
+	return fmt.Errorf("No comment %s in %s: run from the checkout under review, or pass --repo", strings.Join(missing, ", "), repo.Path)
 }
