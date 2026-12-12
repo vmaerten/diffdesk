@@ -72,9 +72,10 @@ func writeCommentExport(comments []ServedComment, repo, comparison string, optio
 	return writeCommentText(ordered, comparison, options.Code, out)
 }
 
-// writeCommentText is what an agent is handed, by `diffdesk comments` and by Copy
-// alike: every line costs it tokens, so a comment quotes only the lines its file
-// no longer has, removed or changed since. src/export.ts writes the same text.
+// writeCommentText is what an agent is handed, by `diffdesk comments`, Copy and
+// Send alike: every line costs it tokens, so a comment quotes only the lines its
+// file no longer has, removed or changed since. The last line tells the agent
+// how to answer, so no skill has to. src/export.ts writes the same text.
 func writeCommentText(ordered []ServedComment, comparison string, withCode bool, out io.Writer) error {
 	if len(ordered) == 0 {
 		_, err := fmt.Fprintf(out, "No comments on %s.\n", comparison)
@@ -124,9 +125,14 @@ func writeCommentText(ordered []ServedComment, comparison string, withCode bool,
 			block("was", c.Anchor)
 		}
 	}
+	fmt.Fprintf(&text, "\n%s\n", answerLine)
 	_, err := io.WriteString(out, text.String())
 	return err
 }
+
+// answerLine closes the text: the agent answers in its chat as usual and posts
+// the same answer under the comment. src/export.ts repeats it.
+const answerLine = `Answer each comment here as usual, then post the same answer: diffdesk comments reply <id> "<answer>", with --resolve once it is done.`
 
 // ExportComments writes the branch's comments on the files of a comparison, as
 // text or JSON. Untracked files count as part of it.
