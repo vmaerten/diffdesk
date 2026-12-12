@@ -427,7 +427,6 @@ function SymbolCard({
     >
       <div className="symbol-card-head">
         <span>{server ?? answer?.server}</span>
-        <span className="beta-badge">Beta</span>
       </div>
       <div className="symbol-card-body">
         {lookup.status === 'loading' && (

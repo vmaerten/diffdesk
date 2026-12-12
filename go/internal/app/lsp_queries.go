@@ -298,6 +298,8 @@ var (
 	fenceRE = regexp.MustCompile("(?s)```([\\w+-]*)\\n(.*?)\\n?```")
 	linkRE  = regexp.MustCompile(`\[([^\]]+)\]\([^)]*\)`)
 	ruleRE  = regexp.MustCompile(`(?m)^\s*(?:-{3,}|\*{3,}|_{3,})\s*$`)
+	// helm_ls titles a value's hover with its values file.
+	headingRE = regexp.MustCompile(`(?m)^#{1,6}\s+`)
 )
 
 // hoverBlocks turns a hover's Markdown into code and text blocks: the window
@@ -340,7 +342,7 @@ func hoverBlocks(raw json.RawMessage) []hoverBlock {
 	}
 	blocks := []hoverBlock{}
 	text := func(value string) {
-		value = strings.TrimSpace(linkRE.ReplaceAllString(ruleRE.ReplaceAllString(value, ""), "$1"))
+		value = strings.TrimSpace(headingRE.ReplaceAllString(linkRE.ReplaceAllString(ruleRE.ReplaceAllString(value, ""), "$1"), ""))
 		if value != "" {
 			blocks = append(blocks, hoverBlock{Kind: "text", Text: value})
 		}

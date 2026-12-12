@@ -21,7 +21,7 @@ next: false
 | `Cmd+f` | Search the diff |
 | `Cmd+-` / `Cmd++` | Zoom the interface out / in |
 | `Cmd+0` | Actual size (100%) |
-| `Cmd` + hover / click | Symbol info / go to definition (beta, in Settings) |
+| `Cmd` + hover / click | Symbol info / go to definition (turn on in Settings) |
 | `Cmd+[` | Back from a definition |
 | `Cmd+1` / `Cmd+2` | Unified / split diff |
 | `Option+z` | Wrap long lines |

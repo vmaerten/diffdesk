@@ -881,18 +881,6 @@ button.stack-branch:focus-visible::after {
   font-size: 11.5px;
 }
 
-.symbol-card .beta-badge {
-  margin-left: auto;
-  padding: 2px 5px;
-  border-radius: 4px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 .symbol-card-body {
   min-height: 0;
   overflow: auto;

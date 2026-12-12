@@ -49,14 +49,16 @@ interface ServerRow {
 }
 
 /**
- * Code intelligence, a beta: its settings, and what the status bar says.
+ * Code intelligence: its settings, and what the status bar says.
  *
  * The harness's review server finds one language server, the fake one, as
- * `tsrs`; Go and Rust have none. Kept in one suite because the setting lives
- * on the server all suites share.
+ * `tsrs`; Go and Rust have none. Kept in one suite, run alone, because the
+ * setting lives on the server all suites share: every page another suite loads
+ * sends its own, with code intelligence off.
  */
 export default {
   name: 'code-intelligence',
+  exclusive: true,
   async run({ page, load, repoPath, errors }, check) {
     // The fixture sits on main: the bare URL reviews this uncommitted change.
     writeFileSync(join(repoPath, 'src/index.ts'), 'export const answer = 42\n')
@@ -74,7 +76,7 @@ export default {
         { id: '1', name: 'fixture', path: '', route: shown.pathname + shown.search },
       ])
       await window.goto(new URL('/settings', page.url()).href, { waitUntil: 'networkidle0' })
-      await window.click('.settings-panes button:last-child')
+      await window.click('.settings-panes button::-p-text(Intelligence)')
       await window.waitForSelector('.language-server')
       await page.bringToFront()
       return window
@@ -189,7 +191,7 @@ export default {
     await page.keyboard.press('Escape')
     check(
       'Turn On in IntelliSense shows the diff’s server in the status bar',
-      on.servers.join() === 'tsrs=idle' && on.text.endsWith('Beta'),
+      on.servers.join() === 'tsrs=idle',
       JSON.stringify(on),
     )
     check(

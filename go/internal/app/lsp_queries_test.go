@@ -17,6 +17,7 @@ import (
 
 func TestHoverBlocks(t *testing.T) {
 	gopls := json.RawMessage(`{"contents":{"kind":"markdown","value":"` + "```go\\nfunc Mutate(ctx context.Context) error\\n```\\n\\n---\\n\\nMutate takes the lock.\\n\\n[`Store.Mutate` on pkg.go.dev](https://pkg.go.dev/x)" + `"}}`)
+	helm := json.RawMessage(`{"contents":{"kind":"markdown","value":"### chart/values.yaml\n` + "```yaml\\n2\\n```" + `"}}`)
 	legacy := json.RawMessage(`{"contents":[{"language":"typescript","value":"const answer: 42"},"The *answer*.",{"kind":"plaintext","value":"a < b"}]}`)
 	cases := []struct {
 		raw  json.RawMessage
@@ -24,6 +25,7 @@ func TestHoverBlocks(t *testing.T) {
 	}{
 		{gopls, []hoverBlock{{Kind: "code", Language: "go", Text: "func Mutate(ctx context.Context) error"}, {Kind: "text", Text: "Mutate takes the lock.\n\n`Store.Mutate` on pkg.go.dev"}}},
 		{legacy, []hoverBlock{{Kind: "code", Language: "typescript", Text: "const answer: 42"}, {Kind: "text", Text: "The *answer*."}, {Kind: "code", Text: "a < b"}}},
+		{helm, []hoverBlock{{Kind: "text", Text: "chart/values.yaml"}, {Kind: "code", Language: "yaml", Text: "2"}}},
 		{json.RawMessage(`null`), []hoverBlock{}},
 	}
 	for _, c := range cases {
@@ -174,29 +176,31 @@ func TestRealLanguageServersAnswer(t *testing.T) {
 		definition string
 		// terraform-ls answers, inside a local's expression, with the local's references.
 		skipReferences bool
+		// What the hover must hold, when not the token: helm_ls shows a value, not its name.
+		hover string
 	}{
 		{"go", "gopls", "gopls", map[string]string{
 			"go.mod":  "module example.com/fixture\n\ngo 1.22\n",
 			"main.go": "package main\n\nfunc main() {\n\thelper()\n}\n",
 			"util.go": "package main\n\n// helper does nothing.\nfunc helper() {}\n",
-		}, "main.go", "helper", 4, "util.go", false},
+		}, "main.go", "helper", 4, "util.go", false, ""},
 		{"typescript", "tsc", "", map[string]string{
 			"index.ts":  "import { answer } from './answer'\n\nconsole.log(answer)\n",
 			"answer.ts": "/** The answer. */\nexport const answer = 42\n",
-		}, "index.ts", "answer", 3, "answer.ts", false},
+		}, "index.ts", "answer", 3, "answer.ts", false, ""},
 		{"terraform", "terraform-ls", "terraform-ls", map[string]string{
 			"variables.tf": "variable \"region\" {\n  type    = string\n  default = \"eu-west-3\"\n}\n",
 			"main.tf":      "locals {\n  zone = \"${var.region}a\"\n}\n",
-		}, "main.tf", "region", 2, "variables.tf", true},
+		}, "main.tf", "region", 2, "variables.tf", true, ""},
 		{"python", "basedpyright", "basedpyright-langserver", map[string]string{
 			"main.py": "from util import helper\n\nhelper()\n",
 			"util.py": "def helper() -> None:\n    \"\"\"Does nothing.\"\"\"\n",
-		}, "main.py", "helper", 3, "util.py", false},
+		}, "main.py", "helper", 3, "util.py", false, ""},
 		{"helm", "helm_ls", "helm_ls", map[string]string{
 			"chart/Chart.yaml":                "apiVersion: v2\nname: fixture\nversion: 0.1.0\n",
 			"chart/values.yaml":               "replicaCount: 2\n",
 			"chart/templates/deployment.yaml": "replicas: {{ .Values.replicaCount }}\n",
-		}, "chart/templates/deployment.yaml", "replicaCount", 1, "", true},
+		}, "chart/templates/deployment.yaml", "replicaCount", 1, "chart/values.yaml", false, "chart/values.yaml"},
 	}
 	for _, c := range cases {
 		t.Run(c.server, func(t *testing.T) {
@@ -234,7 +238,11 @@ func TestRealLanguageServersAnswer(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(symbol.Hover) == 0 || !strings.Contains(symbol.Hover[0].Text, c.token) {
+			want := c.hover
+			if want == "" {
+				want = c.token
+			}
+			if len(symbol.Hover) == 0 || !strings.Contains(symbol.Hover[0].Text, want) {
 				t.Fatalf("hover: %+v", symbol.Hover)
 			}
 			if c.definition == "" {

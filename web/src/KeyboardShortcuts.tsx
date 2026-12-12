@@ -95,13 +95,13 @@ export default function KeyboardShortcuts() {
         <dt>
           <kbd>⌘</kbd> hover
         </dt>
-        <dd>Symbol info (beta)</dd>
+        <dd>Symbol info</dd>
       </div>
       <div>
         <dt>
           <kbd>⌘</kbd> click
         </dt>
-        <dd>Go to or show definition (beta)</dd>
+        <dd>Go to or show definition</dd>
       </div>
       <div>
         <dt>

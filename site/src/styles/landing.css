@@ -584,15 +584,6 @@ install-command {
   font-size: 17px;
 }
 
-.features .beta {
-  margin-left: 4px;
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font: 600 11px var(--mono);
-  vertical-align: 2px;
-}
 
 .features p {
   color: var(--dim);
