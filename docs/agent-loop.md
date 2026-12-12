@@ -1,6 +1,6 @@
 # La boucle avec l'agent
 
-Statut : feuille de route proposée le 12 décembre 2026, à la suite de [`agent-send.md`](./agent-send.md). Reprend les décisions du plan `agent-comments` d'octobre (#211, fermé), en les inversant là où on veut maintenant aller plus loin : l'agent résout lui-même.
+Statut : feuille de route validée le 12 décembre 2026, à la suite de [`agent-send.md`](./agent-send.md). Reprend les décisions du plan `agent-comments` d'octobre (#211, fermé), en les inversant là où on veut maintenant aller plus loin : l'agent résout lui-même.
 
 ## Objectif
 
@@ -113,8 +113,8 @@ Une pile par étape, préfixe `agent-loop/` :
 - **2** : `04-reply` (champ Reply, relance, texte de relance).
 - **3** : un spike d'abord, `05-channel-spike` : un channel minimal lancé à la main, pour mesurer ce que la research preview permet vraiment ; puis le plan détaillé.
 
-## Questions ouvertes
+## Tranché le 12 décembre
 
-- Un commentaire résolu par l'agent : caché comme un résolu (proposé), ou visible et grisé jusqu'à ce que le reviewer confirme ?
-- La ligne d'instruction aussi dans Copy all et `diffdesk comments`, ou seulement dans Send ?
-- Faut-il que Send attende la fin du tour de l'agent avant de coller, puisque Claude Code met le message en file de toute façon ?
+- Un commentaire résolu par l'agent est caché comme un résolu, et reste dans la section repliée du panel pour être vérifié.
+- La ligne d'instruction termine les trois textes : Send, Copy all et `diffdesk comments`. Un seul texte, et un agent qui reçoit les commentaires par n'importe quel chemin sait répondre.
+- Send n'attend pas la fin du tour de l'agent : Claude Code met le message en file.
