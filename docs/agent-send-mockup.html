@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffdesk — send to agent</title>
+<style>
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --sponsor: #db61a2; --coffee: #ffdd00; --coffee-ink: #3b2f00;
+}
+[hidden] { display: none !important; }
+[data-theme="light"] {
+  color-scheme: light;
+  --wallpaper: radial-gradient(at 15% 15%, #9ec5ff, transparent 50%), radial-gradient(at 85% 25%, #ffc3a0, transparent 50%), radial-gradient(at 50% 95%, #b8a6ff, transparent 55%), #dfe6f2;
+  --app-bg: #f8f8f6; --chrome-bg: #f1f1ef; --raised: #fff; --sidebar-bg: #ececea;
+  --border: rgb(17 17 17 / .1); --wash: rgb(127 127 127 / .1); --wash-strong: rgb(127 127 127 / .2);
+  --text: #111; --text-2: rgb(17 17 17 / .78); --muted: rgb(17 17 17 / .56);
+  --accent: #3d87f5; --accent-ink: #1559c4; --add: rgb(31 122 68);
+  --shadow: 0 30px 80px rgb(0 0 0 / .25), 0 0 0 .5px rgb(0 0 0 / .25);
+  --popover-bg: rgb(251 251 250 / .98); --sheet-bg: #f6f6f4; --control-bg: #fff; --control-border: rgb(0 0 0 / .18);
+  --menu-bg: rgb(246 246 246 / .92); --page-text: rgb(17 17 17 / .8);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --wallpaper: radial-gradient(at 15% 15%, #1d3b73, transparent 50%), radial-gradient(at 85% 25%, #5a2d4f, transparent 50%), radial-gradient(at 50% 95%, #3b2d73, transparent 55%), #14161c;
+  --app-bg: #1e1e1e; --chrome-bg: #252525; --raised: #2a2a2a; --sidebar-bg: #232323;
+  --border: rgb(230 230 230 / .1); --wash: rgb(127 127 127 / .14); --wash-strong: rgb(127 127 127 / .26);
+  --text: rgb(235 235 235); --text-2: rgb(230 230 230 / .8); --muted: rgb(230 230 230 / .52);
+  --accent: #3d87f5; --accent-ink: #8cb8ff; --add: rgb(111 208 148);
+  --shadow: 0 30px 80px rgb(0 0 0 / .55), 0 0 0 .5px rgb(255 255 255 / .18);
+  --popover-bg: rgb(40 40 40 / .98); --sheet-bg: #262626; --control-bg: rgb(255 255 255 / .1); --control-border: rgb(255 255 255 / .12);
+  --menu-bg: rgb(40 40 40 / .92); --page-text: rgb(255 255 255 / .85);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 72px 16px 48px;
+  background: var(--wallpaper); font: 13px/1.4 var(--font-sans); color: var(--text);
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
+svg { width: 16px; height: 16px; flex: none; }
+a { color: var(--accent-ink); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.dim { color: var(--muted); }
+code { font: 600 11.5px var(--font-mono); padding: 1px 4px; border-radius: 4px; background: var(--wash); }
+kbd { font: 600 10.5px/1 var(--font-mono); padding: 2px 5px; border-radius: 4px; background: var(--wash-strong); color: var(--text-2); }
+
+/* Mockup-only controls */
+.mock-controls {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 50; max-width: calc(100% - 32px); overflow-x: auto;
+  display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 12px; white-space: nowrap;
+  background: var(--popover-bg); border: 1px solid var(--border); box-shadow: 0 8px 24px rgb(0 0 0 / .2);
+  font: 600 12px var(--font-sans); color: var(--text-2);
+}
+.mock-controls > span { padding: 0 8px; color: var(--muted); }
+.mock-controls .sep { width: 1px; height: 16px; padding: 0; background: var(--border); margin: 0 4px; }
+.mock-controls button { height: 26px; padding: 0 10px; border-radius: 8px; }
+.mock-controls button:hover { background: var(--wash); }
+.mock-controls button[aria-pressed="true"] { background: var(--wash-strong); color: var(--text); }
+.caption { width: min(880px, 100%); margin: 0; color: var(--page-text); font-size: 13px; line-height: 1.55; }
+.caption b { color: var(--text); }
+.caption ul { margin: 6px 0 0; padding-left: 18px; }
+.stage { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 28px; width: min(1100px, 100%); }
+.label { font: 600 11px var(--font-sans); letter-spacing: .05em; text-transform: uppercase; color: var(--page-text); opacity: .8; margin-bottom: 8px; }
+
+/* Shared window chrome */
+.win { background: var(--app-bg); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); user-select: none; -webkit-user-select: none; }
+.lights { display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .2); background: var(--wash-strong); }
+.lights i.close { background: #ff5f57; }
+.lights.all i:nth-child(2) { background: #febc2e; } .lights.all i:nth-child(3) { background: #28c840; }
+.app-icon { display: block; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 6px;
+  background: var(--control-bg); box-shadow: 0 0 0 .5px var(--control-border), 0 1px 1px rgb(0 0 0 / .06); font-size: 12.5px; white-space: nowrap;
+}
+.btn.primary { background: var(--accent); color: #fff; box-shadow: none; }
+.btn svg { width: 14px; height: 14px; }
+
+/* Review window */
+.review { width: 1000px; height: 560px; display: grid; grid-template-rows: 38px 1fr; }
+.titlebar { display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--chrome-bg); border-bottom: 1px solid var(--border); }
+.titlebar .title { font-weight: 600; }
+.titlebar .grow { flex: 1; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 11px; background: var(--wash); font-size: 12px; color: var(--text-2); }
+.pill.agent { box-shadow: 0 0 0 .5px var(--control-border); background: var(--control-bg); }
+.pill .count { font: 600 10.5px var(--font-sans); padding: 1px 6px; border-radius: 8px; background: var(--accent); color: #fff; }
+.dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--add); }
+.dot.working { background: #e5a50a; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+.body { display: grid; grid-template-columns: 200px 1fr 330px; min-height: 0; position: relative; }
+.tree { background: var(--sidebar-bg); border-right: 1px solid var(--border); padding: 10px 8px; font-size: 12px; display: grid; align-content: start; gap: 2px; }
+.tree div { padding: 3px 6px; border-radius: 5px; color: var(--text-2); }
+.tree div.on { background: var(--wash-strong); color: var(--text); }
+.diff { font: 11.5px/1.6 var(--font-mono); padding: 10px 0; overflow: hidden; }
+.diff .fh { margin: 0 10px 6px; padding: 5px 8px; border-radius: 6px; background: var(--wash); font: 600 11.5px var(--font-sans); }
+.diff .l { padding: 0 14px; white-space: pre; color: var(--text-2); }
+.diff .l.add { background: rgb(31 122 68 / .12); }
+.diff .l.del { background: rgb(209 36 47 / .1); }
+.panel { border-left: 1px solid var(--border); background: var(--app-bg); display: flex; flex-direction: column; min-height: 0; }
+.panel-head { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.panel-head h2 { margin: 0; font-size: 13px; flex: 1; display: flex; align-items: center; gap: 6px; }
+.counter { font: 600 10.5px var(--font-sans); padding: 1px 6px; border-radius: 8px; background: var(--wash-strong); color: var(--text-2); }
+.panel-list { flex: 1; overflow: auto; padding: 10px 12px; display: grid; align-content: start; gap: 8px; }
+.file-label { font: 600 11px var(--font-mono); color: var(--muted); margin-top: 4px; }
+.card { border: 1px solid var(--border); border-radius: 8px; background: var(--raised); padding: 8px 10px; display: grid; gap: 4px; font-size: 12.5px; }
+.card .meta { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); }
+.card .meta .grow { flex: 1; }
+.badge { font: 600 10px var(--font-sans); padding: 1px 6px; border-radius: 6px; background: rgb(61 135 245 / .14); color: var(--accent-ink); }
+.card.sent { opacity: .72; }
+.panel-toolbar { border-top: 1px solid var(--border); padding: 10px 12px; display: grid; gap: 8px; }
+.panel-toolbar .row { display: flex; gap: 6px; }
+.panel-toolbar .row .btn { flex: 1; }
+.target { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.target b { color: var(--text-2); font-weight: 600; }
+.target button { margin-left: auto; color: var(--accent-ink); font-size: 11.5px; }
+
+/* Menus and sheets */
+.menu { position: absolute; z-index: 5; width: 300px; padding: 5px; border-radius: 10px; background: var(--menu-bg); backdrop-filter: blur(20px); box-shadow: var(--shadow); font-size: 12.5px; }
+.menu .item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; }
+.menu .item.on { background: var(--accent); color: #fff; }
+.menu .item.on .dim, .menu .item.on kbd { color: #fff; }
+.menu .item .grow { flex: 1; }
+.menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 6px; }
+.menu .head { padding: 4px 8px 2px; font: 600 11px var(--font-sans); color: var(--muted); }
+.scrim { position: absolute; inset: 0; background: rgb(0 0 0 / .18); display: grid; justify-items: center; align-content: start; padding-top: 30px; z-index: 6; }
+.sheet { width: 520px; border-radius: 12px; background: var(--sheet-bg); box-shadow: var(--shadow); padding: 16px; display: grid; gap: 12px; }
+.sheet h3 { margin: 0; font-size: 14px; }
+.sheet p { margin: 0; color: var(--text-2); font-size: 12.5px; }
+.preview { font: 11px/1.5 var(--font-mono); background: var(--raised); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; white-space: pre; max-height: 140px; overflow: auto; color: var(--text-2); }
+.agents { border: 1px solid var(--border); border-radius: 8px; background: var(--raised); }
+.agent-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; font-size: 12.5px; }
+.agent-row + .agent-row { border-top: 1px solid var(--border); }
+.agent-row .what { flex: 1; display: grid; gap: 1px; }
+.agent-row .what small { color: var(--muted); font-size: 11px; }
+.agent-row.on { background: rgb(61 135 245 / .1); }
+.agent-row .radio { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--control-border); flex: none; }
+.agent-row.on .radio { box-shadow: inset 0 0 0 4px var(--accent); }
+.agent-row.off { opacity: .55; }
+.sheet .actions { display: flex; justify-content: flex-end; gap: 8px; }
+.toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 7px 12px; border-radius: 9px; background: var(--menu-bg); box-shadow: var(--shadow); font-size: 12px; display: flex; gap: 6px; align-items: center; z-index: 7; }
+</style>
+</head>
+<body>
+
+<div class="mock-controls">
+  <span>Variante</span>
+  <button data-variant="a" aria-pressed="true">A · Panel</button>
+  <button data-variant="b" aria-pressed="false">B · Pill</button>
+  <button data-variant="c" aria-pressed="false">C · Sheet</button>
+  <button data-variant="pick" aria-pressed="false">Choix de l'agent</button>
+  <i class="sep"></i>
+  <button data-theme-set="light" aria-pressed="true">Clair</button>
+  <button data-theme-set="dark" aria-pressed="false">Sombre</button>
+</div>
+
+<p class="caption" data-show="a">
+  <b>A · Panel.</b> Send to agent à côté de Copy all, la cible juste en dessous avec son état. Un agent trouvé dans le worktree revu est choisi seul ; Change… ouvre le choix. Après l'envoi, les cartes portent <i>Sent</i> et le bouton compte ce qui reste à envoyer.
+</p>
+<p class="caption" data-show="b" hidden>
+  <b>B · Pill.</b> L'agent vit dans la barre de titre, comme la pill de PR, avec son état en direct (point orange qui pulse : il travaille). Le compteur dit combien de commentaires attendent ; un clic ouvre le menu. Le panel ne change que par le badge Sent.
+</p>
+<p class="caption" data-show="c" hidden>
+  <b>C · Sheet.</b> Send to agent ouvre une sheet : le texte exact qui part, la liste des agents, Send. Un clic de plus à chaque envoi, mais rien ne part à l'aveugle.
+</p>
+<p class="caption" data-show="pick" hidden>
+  <b>Choix de l'agent.</b> Quand aucun ou plusieurs agents correspondent (A et B), ou depuis Change…. Ceux du dossier revu d'abord ; un agent bloqué sur une permission est grisé, un <code>\r</code> répondrait à sa question.
+</p>
+
+<div class="stage">
+  <div class="win review">
+    <div class="titlebar">
+      <div class="lights all"><i class="close"></i><i></i><i></i></div>
+      <span class="title">diffdesk</span>
+      <span class="pill">main ← feat/agent-send</span>
+      <span class="grow"></span>
+      <span class="pill agent" data-show="b" hidden><span class="dot working"></span>Claude · diffdesk · tab 2 <span class="count">3</span></span>
+      <span class="pill">PR #336</span>
+    </div>
+    <div class="body">
+      <div class="tree">
+        <div>desktop/agent.go</div>
+        <div class="on">desktop/main.go</div>
+        <div>go/internal/app/state.go</div>
+        <div>web/src/CommentsPanel.tsx</div>
+      </div>
+      <div class="diff">
+        <div class="fh">desktop/main.go</div>
+        <div class="l">	item(reviewMenu, "Reset Viewed", "", command("reset-viewed"))</div>
+        <div class="l">	reviewMenu.AddSeparator()</div>
+        <div class="l">	item(reviewMenu, "Copy All Comments", "Shift+CmdOrCtrl+c", …)</div>
+        <div class="l add">+	item(reviewMenu, "Send Comments to Agent", "Shift+CmdOrCtrl+enter", …)</div>
+        <div class="l">	appMenu.AddRole(application.WindowMenu)</div>
+        <div class="fh" style="margin-top:12px">go/internal/app/state.go</div>
+        <div class="l">type Comment struct {</div>
+        <div class="l">	Status    string `json:"status"`</div>
+        <div class="l add">+	SentAt    string `json:"sentAt,omitempty"`</div>
+        <div class="l del">-	// TODO: track delivery</div>
+        <div class="l">}</div>
+      </div>
+      <aside class="panel">
+        <div class="panel-head"><h2>Comments <span class="counter">4</span></h2></div>
+        <div class="panel-list">
+          <div class="file-label">desktop/main.go</div>
+          <div class="card sent" data-sent>
+            <div class="meta">L312 <span class="grow"></span><span class="badge">Sent 10:21</span></div>
+            Le menu doit rester grisé hors de Rex, pas disparaître.
+          </div>
+          <div class="card">
+            <div class="meta">L312 <span class="grow"></span></div>
+            ⇧⌘↩ entre en conflit avec l'éditeur ? À vérifier.
+          </div>
+          <div class="file-label">go/internal/app/state.go</div>
+          <div class="card">
+            <div class="meta">L41 <span class="grow"></span></div>
+            Effacer sentAt quand le corps change.
+          </div>
+          <div class="card">
+            <div class="meta">L44 <span class="grow"></span></div>
+            Le TODO peut partir, mais garde le test.
+          </div>
+        </div>
+        <div class="panel-toolbar">
+          <div class="row">
+            <button class="btn">Copy all <kbd>⇧⌘C</kbd></button>
+            <button class="btn primary" data-show="a" hidden>Send 3 to agent <kbd style="background:rgb(255 255 255 / .2);color:#fff">⇧⌘↩</kbd></button>
+            <button class="btn primary" data-show="c" hidden>Send to agent…</button>
+          </div>
+          <div class="target" data-show="a" hidden><span class="dot"></span><span>→ <b>Claude · diffdesk · tab 2</b> · idle</span><button>Change…</button></div>
+        </div>
+      </aside>
+
+      <div class="menu" data-show="b" hidden style="right: 120px; top: 6px;">
+        <div class="head">Claude · diffdesk · tab 2 — working</div>
+        <div class="item on"><span class="grow">Send 3 Comments</span><kbd>⇧⌘↩</kbd></div>
+        <div class="item"><span class="grow">Show Pane in Rex</span></div>
+        <hr>
+        <div class="item"><span class="grow">Change Agent…</span></div>
+      </div>
+
+      <div class="scrim" data-show="c" hidden>
+        <div class="sheet">
+          <h3>Send 3 comments to an agent</h3>
+          <div class="preview">a1b2c3d4 desktop/main.go:312
+  ⇧⌘↩ entre en conflit avec l'éditeur ? À vérifier.
+9f8e7d6c go/internal/app/state.go:41
+  Effacer sentAt quand le corps change.
+  was: // TODO: track delivery
+5e4d3c2b go/internal/app/state.go:44
+  Le TODO peut partir, mais garde le test.</div>
+          <div class="agents">
+            <div class="agent-row on"><span class="radio"></span><span class="what">Claude · diffdesk · tab 2<small>~/dev/perso/diffdesk · idle</small></span><span class="dot"></span></div>
+            <div class="agent-row"><span class="radio"></span><span class="what">Claude · walkthrough · tab 1<small>~/dev/worktrees/diffdesk/walkthrough/03-panel · working</small></span><span class="dot working"></span></div>
+          </div>
+          <div class="actions"><button class="btn">Cancel</button><button class="btn primary">Send</button></div>
+        </div>
+      </div>
+
+      <div class="scrim" data-show="pick" hidden>
+        <div class="sheet">
+          <h3>Choose an agent</h3>
+          <p>Two Claude Code sessions run in this repository. Diffdesk remembers the choice for this review.</p>
+          <div class="agents">
+            <div class="agent-row on"><span class="radio"></span><span class="what">Claude · diffdesk · tab 2<small>~/dev/perso/diffdesk · idle</small></span><span class="dot"></span></div>
+            <div class="agent-row"><span class="radio"></span><span class="what">Claude · diffdesk · tab 3<small>~/dev/perso/diffdesk/web · working</small></span><span class="dot working"></span></div>
+          </div>
+          <div class="head" style="font:600 11px var(--font-sans);color:var(--muted)">Other agents</div>
+          <div class="agents">
+            <div class="agent-row"><span class="radio"></span><span class="what">Claude · ondorse · tab 1<small>~/dev/ondorse/ovs · idle</small></span><span class="dot"></span></div>
+            <div class="agent-row off"><span class="radio"></span><span class="what">Claude · infra · tab 4<small>~/dev/ondorse/infra · waiting for a permission</small></span></div>
+          </div>
+          <div class="actions"><button class="btn">Cancel</button><button class="btn primary">Send 3</button></div>
+        </div>
+      </div>
+
+      <div class="toast" data-show="a" hidden>✓ 3 comments sent to Claude · diffdesk · tab 2</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const setPressed = (selector, active) => document.querySelectorAll(selector).forEach((b) => b.setAttribute('aria-pressed', String(b === active)))
+const show = (variant) => document.querySelectorAll('[data-show]').forEach((el) => { el.hidden = el.dataset.show !== variant })
+document.querySelectorAll('[data-variant]').forEach((button) => button.addEventListener('click', () => {
+  setPressed('[data-variant]', button)
+  show(button.dataset.variant)
+}))
+document.querySelectorAll('[data-theme-set]').forEach((button) => button.addEventListener('click', () => {
+  setPressed('[data-theme-set]', button)
+  document.documentElement.dataset.theme = button.dataset.themeSet
+}))
+document.querySelector('.target button').addEventListener('click', () => {
+  setPressed('[data-variant]', document.querySelector('[data-variant="pick"]'))
+  show('pick')
+})
+show('a')
+</script>
+</body>
+</html>
