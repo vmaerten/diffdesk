@@ -43,7 +43,14 @@ export default {
     const at = new Date().toISOString()
     for (const comment of state.comments) {
       if (comment.id === 'replied')
-        comment.replies = [{ author: 'agent', body: 'Moved it to policy.ts.', createdAt: at }]
+        comment.replies = [
+          {
+            author: 'agent',
+            harness: 'claude-code',
+            body: 'Moved it to policy.ts.',
+            createdAt: at,
+          },
+        ]
       if (comment.id === 'done-by-agent') {
         comment.replies = [{ author: 'agent', body: 'Named it TTL.', createdAt: at }]
         comment.status = 'resolved'
@@ -61,6 +68,13 @@ export default {
       (text) => text !== null,
     )
     check("the agent's reply appears without a reload", reply === 'Moved it to policy.ts.')
+    check(
+      '  signed with its harness, named and drawn',
+      (await page.$eval(
+        '[data-comment-id="replied"] [data-harness="claude-code"]',
+        (author) => `${author.textContent}|${author.querySelector('svg') !== null}`,
+      )) === 'Claude Code|true',
+    )
     check(
       'a comment the agent resolved leaves the review',
       JSON.stringify(await listed()) === JSON.stringify(['replied']),

@@ -113,7 +113,7 @@ func decodeState(raw []byte) (StoredState, error) {
 			return state, fmt.Errorf("Invalid comment in review state")
 		}
 		for _, reply := range c.Replies {
-			if !validAuthor(reply.Author) || reply.Body == "" || reply.CreatedAt == "" {
+			if !validAuthor(reply.Author) || reply.Body == "" || reply.CreatedAt == "" || len(reply.Harness) > maxHarness || (reply.Harness != "" && reply.Author != AuthorAgent) {
 				return state, fmt.Errorf("Invalid reply in review state")
 			}
 		}

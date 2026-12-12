@@ -25,6 +25,9 @@ const (
 
 func validAuthor(author string) bool { return author == AuthorAgent || author == AuthorReviewer }
 
+// A harness name is a short identifier, not text to show at length.
+const maxHarness = 40
+
 type invalidComment string
 
 func (e invalidComment) Error() string { return string(e) }
@@ -185,13 +188,16 @@ func (c repositoryComments) setStatus(ctx context.Context, id, status, by string
 // all or none. The agent's reply can resolve them; the reviewer's reopens them,
 // so they go to the agent again. It reports how many comments of their branch
 // are still open.
-func (c repositoryComments) reply(ctx context.Context, ids []string, author, body string, resolve bool) (int, error) {
-	body = strings.TrimSpace(body)
+func (c repositoryComments) reply(ctx context.Context, ids []string, author, harness, body string, resolve bool) (int, error) {
+	body, harness = strings.TrimSpace(body), strings.TrimSpace(harness)
 	if len(ids) == 0 || body == "" {
 		return 0, invalidComment("Comment IDs and a non-empty reply are required")
 	}
 	if !validAuthor(author) {
 		return 0, invalidComment(fmt.Sprintf("Unknown author %q", author))
+	}
+	if len(harness) > maxHarness || (harness != "" && author != AuthorAgent) {
+		return 0, invalidComment("A harness is an agent's, of 40 characters at most")
 	}
 	open := 0
 	_, err := c.store.Mutate(ctx, func(state *StoredState) error {
@@ -206,7 +212,7 @@ func (c repositoryComments) reply(ctx context.Context, ids []string, author, bod
 		now := time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
 		for _, i := range found {
 			comment := &state.Comments[i]
-			comment.Replies = append(comment.Replies, Reply{Author: author, Body: body, CreatedAt: now})
+			comment.Replies = append(comment.Replies, Reply{Author: author, Harness: harness, Body: body, CreatedAt: now})
 			switch {
 			case resolve:
 				comment.Status, comment.ResolvedBy = statusResolved, author
