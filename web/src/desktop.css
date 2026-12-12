@@ -2515,3 +2515,47 @@ button.stack-branch:focus-visible::after {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The thread under a comment: the agent's replies and the reviewer's. */
+.comment-replies {
+  margin: 0 12px 10px;
+  padding: 0;
+  list-style: none;
+}
+.comment-reply {
+  padding-left: 8px;
+  border-left: 2px solid var(--border);
+}
+.comment-reply.agent {
+  border-left-color: var(--accent);
+}
+.comment-reply + .comment-reply {
+  margin-top: 6px;
+}
+.comment-reply-author {
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+}
+.comment-reply.agent .comment-reply-author {
+  color: var(--accent);
+}
+.comment .comment-reply p {
+  padding: 0;
+  font-size: 12.5px;
+}
+.agent-resolved {
+  margin-top: 12px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.agent-resolved summary {
+  padding: 4px 2px;
+  cursor: pointer;
+}
+.agent-resolved[open] summary {
+  margin-bottom: 8px;
+}
+.agent-resolved .comment + .comment {
+  margin-top: 8px;
+}
