@@ -34,6 +34,7 @@ export default function CommentsPanel({
   onResolve,
   agentResolved,
   onReopen,
+  onReply,
   onRetry,
   composing,
   onCompose,
@@ -58,6 +59,7 @@ export default function CommentsPanel({
   /** Comments the agent resolved: out of the review, kept here to check. */
   agentResolved: ServedComment[]
   onReopen: (id: string) => void
+  onReply: (id: string, body: string) => void
   onRetry: (comment: ServedComment) => void
   /** The file a new comment is being written on; '' for the whole review. */
   composing: string | null
@@ -70,6 +72,13 @@ export default function CommentsPanel({
 }) {
   const [editing, setEditing] = useState<string | null>(savedEditor?.current.editing ?? null)
   const [draft, setDraft] = useState(savedEditor?.current.draft ?? '')
+  const [replying, setReplying] = useState<string | null>(null)
+  const replyTo = (comment: ServedComment) => ({
+    open: replying === comment.id,
+    onOpen: () => setReplying(comment.id),
+    onClose: () => setReplying(null),
+    onSend: onReply,
+  })
   useEffect(() => {
     if (savedEditor) savedEditor.current = { editing, draft }
   }, [savedEditor, editing, draft])
@@ -279,6 +288,7 @@ export default function CommentsPanel({
                     onDelete={onDelete}
                     onResolve={onResolve}
                     onRetry={onRetry}
+                    reply={replyTo(comment)}
                   >
                     {comment.path && (
                       <footer className="comment-navigation">
@@ -311,7 +321,11 @@ export default function CommentsPanel({
                 onCopy={onCopy}
                 onDelete={onDelete}
                 onResolve={onResolve}
-                onReopen={onReopen}
+                // Reopening means the agent got it wrong: say why at once.
+                onReopen={(id) => {
+                  onReopen(id)
+                  setReplying(id)
+                }}
                 onRetry={onRetry}
               />
             ))}

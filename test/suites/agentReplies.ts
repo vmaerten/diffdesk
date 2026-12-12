@@ -96,5 +96,43 @@ export default {
       reopened?.status === 'open' && reopened.resolvedBy === undefined,
     )
     check('the section goes once empty', (await page.$('.agent-resolved')) === null)
+    check(
+      '  and the reopened comment asks why, its reply field focused',
+      await page.$eval(
+        '[data-comment-id="done-by-agent"] .comment-reply-form textarea',
+        (field) => field === document.activeElement,
+      ),
+    )
+    await page.keyboard.type('Still too vague, name it CACHE_TTL.')
+    await page.keyboard.down('Meta')
+    await page.keyboard.press('Enter')
+    await page.keyboard.up('Meta')
+    const answered = await poll(
+      async () => read().comments.find((comment) => comment.id === 'done-by-agent'),
+      (comment) => comment?.replies?.length === 2,
+    )
+    check(
+      "the reviewer's reply is saved under the agent's",
+      answered?.replies?.[1]?.author === 'reviewer' &&
+        answered.replies[1].body === 'Still too vague, name it CACHE_TTL.' &&
+        answered.status === 'open',
+    )
+    check(
+      '  and shows in the thread as yours, the field closed',
+      (await page.$eval(
+        '[data-comment-id="done-by-agent"]',
+        (card) =>
+          `${card.querySelector('.comment-reply.reviewer')?.textContent}|${card.querySelector('.comment-reply-form') === null}`,
+      )) === 'YouStill too vague, name it CACHE_TTL.|true',
+    )
+
+    await page.click('[data-comment-id="replied"] .comment-reply-open')
+    await page.keyboard.type('draft')
+    await page.keyboard.press('Escape')
+    check(
+      'Escape drops a reply without saving it',
+      (await page.$('[data-comment-id="replied"] .comment-reply-form')) === null &&
+        read().comments.find((comment) => comment.id === 'replied')?.replies?.length === 1,
+    )
   },
 } satisfies Suite

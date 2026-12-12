@@ -2540,6 +2540,33 @@ button.stack-branch:focus-visible::after {
   font-size: 11px;
   font-weight: 600;
 }
+.comment-reply-open {
+  margin: 0 12px 10px;
+}
+.comment-reply-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 12px 10px;
+}
+.comment-reply-form textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  resize: vertical;
+}
+.comment-reply-form textarea:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+.comment-reply-form footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
 .harness-mark {
   width: 12px;
   height: 12px;

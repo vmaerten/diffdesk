@@ -191,3 +191,26 @@ func TestAPIFollowsRepliesWrittenElsewhere(t *testing.T) {
 		t.Fatalf("reopen: %s", w.Body.String())
 	}
 }
+
+func TestAPIReviewerReplyReopens(t *testing.T) {
+	s := testServer(t)
+	r := compare(t, s.repo, false)
+	f := statFor(t, r, "context.txt")
+	requireStatus(t, api(t, s, "POST", "comments", Comment{ID: "c1", Path: f.Path, Side: "additions", Start: 90, End: 90, Range: r.Range, Body: "review"}), 200)
+	comments := repositoryComments{store: s.store}
+	if _, err := comments.reply(context.Background(), []string{"c1"}, AuthorAgent, "codex", "done", true); err != nil {
+		t.Fatal(err)
+	}
+	w := api(t, s, "POST", "comments/reply", map[string]string{"id": "c1", "body": "Not quite."})
+	requireStatus(t, w, 200)
+	var payload struct{ Comment Comment }
+	if err := json.Unmarshal(w.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	got := payload.Comment
+	if got.Status != statusOpen || got.ResolvedBy != "" || len(got.Replies) != 2 || got.Replies[1].Author != AuthorReviewer || got.Replies[1].Body != "Not quite." {
+		t.Fatalf("reply: %+v", got)
+	}
+	requireStatus(t, api(t, s, "POST", "comments/reply", map[string]string{"id": "c1", "body": " "}), 400)
+	requireStatus(t, api(t, s, "POST", "comments/reply", map[string]string{"id": "nope", "body": "x"}), 404)
+}

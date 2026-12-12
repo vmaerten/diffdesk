@@ -426,6 +426,31 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(w, 200, map[string]any{"comment": saved})
+	case route == "comments/reply" && r.Method == "POST":
+		var body struct {
+			ID   string `json:"id"`
+			Body string `json:"body"`
+		}
+		if err := decode(w, r, &body); err != nil {
+			fail(w, 400, err)
+			return
+		}
+		comments := repositoryComments{store: s.store}
+		if _, err := comments.reply(r.Context(), []string{body.ID}, AuthorReviewer, "", body.Body, false); err != nil {
+			failComment(w, err)
+			return
+		}
+		state, _, err := s.store.Snapshot()
+		if err != nil {
+			fail(w, 500, err)
+			return
+		}
+		i, err := findComment(state.Comments, body.ID)
+		if err != nil {
+			failComment(w, err)
+			return
+		}
+		reply(w, 200, map[string]any{"comment": state.Comments[i]})
 	case route == "agents" && r.Method == "GET":
 		found, err := agents(r.Context(), s.repo.Path)
 		if err != nil {

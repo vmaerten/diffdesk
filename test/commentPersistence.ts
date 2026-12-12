@@ -61,6 +61,11 @@ function setup() {
       resolves.push(request)
       return request.promise
     },
+    reply: (id) => {
+      const request = { id, ...deferred<Comment>() }
+      resolves.push(request)
+      return request.promise
+    },
   })
   store.refresh()([original], scope.commentBranch)
   return { store, saves, deletes, resolves }
@@ -125,6 +130,7 @@ export async function runCommentPersistence(check: Check): Promise<void> {
       },
       remove: async () => {},
       setStatus: async () => original,
+      reply: async () => original,
     })
     store.refresh()([], scope.commentBranch)
     await store.submit(draft('new comment', null), scope)
@@ -306,6 +312,29 @@ export async function runCommentPersistence(check: Check): Promise<void> {
     check(
       '  and brings the comment back as it was',
       store.getSnapshot().comments[0]?.status === undefined &&
+        store.getSnapshot().saving.size === 0,
+    )
+  }
+
+  {
+    const { store, resolves } = setup()
+    const replying = store.reply(original.id, ' Still vague. ')
+    const shown = store.getSnapshot().comments[0]
+    check(
+      "the reviewer's reply shows at once and reopens the comment",
+      shown?.status === 'open' && shown.replies?.at(-1)?.body === 'Still vague.',
+    )
+    await Promise.resolve()
+    const createdAt = '2026-12-12T10:00:00.000Z'
+    resolves[0]!.resolve({
+      ...original,
+      status: 'open',
+      replies: [{ author: 'reviewer', body: 'Still vague.', createdAt }],
+    })
+    await replying
+    check(
+      '  then keeps the thread the server wrote',
+      store.getSnapshot().comments[0]?.replies?.[0]?.createdAt === createdAt &&
         store.getSnapshot().saving.size === 0,
     )
   }
