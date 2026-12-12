@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type Server struct {
@@ -406,6 +407,38 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(w, 200, map[string]any{"comment": saved})
+	case route == "agents" && r.Method == "GET":
+		found, err := agents(r.Context(), s.repo.Path)
+		if err != nil {
+			// Without Rex the window offers Copy all alone.
+			reply(w, 200, map[string]any{"available": false, "agents": []Agent{}, "error": err.Error()})
+			return
+		}
+		reply(w, 200, map[string]any{"available": true, "agents": found})
+	case route == "agents/send" && r.Method == "POST":
+		var body struct {
+			Block string   `json:"block"`
+			Text  string   `json:"text"`
+			IDs   []string `json:"ids"`
+		}
+		if err := decode(w, r, &body); err != nil {
+			fail(w, 400, err)
+			return
+		}
+		if body.Block == "" || strings.TrimSpace(body.Text) == "" || len(body.IDs) == 0 {
+			fail(w, 400, fmt.Errorf("An agent, a text and comment IDs are required"))
+			return
+		}
+		if err := sendToAgent(r.Context(), body.Block, body.Text); err != nil {
+			fail(w, 409, err)
+			return
+		}
+		sent, err := (repositoryComments{store: s.store}).markSent(r.Context(), body.IDs, time.Now())
+		if err != nil {
+			fail(w, 500, err)
+			return
+		}
+		reply(w, 200, map[string]any{"comments": sent})
 	case route == "comments" && r.Method == "DELETE":
 		comments, err := (repositoryComments{store: s.store}).remove(r.Context(), r.URL.Query().Get("id"))
 		if err != nil {

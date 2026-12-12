@@ -89,6 +89,7 @@ func (c repositoryComments) edit(ctx context.Context, review *Review, id, body s
 		for i := range state.Comments {
 			if state.Comments[i].ID == id {
 				state.Comments[i].Body = body
+				state.Comments[i].SentAt = ""
 				saved = state.Comments[i]
 				return nil
 			}
@@ -149,6 +150,9 @@ func (c repositoryComments) setStatus(ctx context.Context, id, status string) (C
 		i, err := findComment(state.Comments, id)
 		if err != nil {
 			return err
+		}
+		if state.Comments[i].Status != status {
+			state.Comments[i].SentAt = ""
 		}
 		state.Comments[i].Status = status
 		saved = state.Comments[i]
