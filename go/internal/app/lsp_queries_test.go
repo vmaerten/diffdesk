@@ -17,6 +17,7 @@ import (
 
 func TestHoverBlocks(t *testing.T) {
 	gopls := json.RawMessage(`{"contents":{"kind":"markdown","value":"` + "```go\\nfunc Mutate(ctx context.Context) error\\n```\\n\\n---\\n\\nMutate takes the lock.\\n\\n[`Store.Mutate` on pkg.go.dev](https://pkg.go.dev/x)" + `"}}`)
+	helm := json.RawMessage(`{"contents":{"kind":"markdown","value":"### chart/values.yaml\n` + "```yaml\\n2\\n```" + `"}}`)
 	legacy := json.RawMessage(`{"contents":[{"language":"typescript","value":"const answer: 42"},"The *answer*.",{"kind":"plaintext","value":"a < b"}]}`)
 	cases := []struct {
 		raw  json.RawMessage
@@ -24,6 +25,7 @@ func TestHoverBlocks(t *testing.T) {
 	}{
 		{gopls, []hoverBlock{{Kind: "code", Language: "go", Text: "func Mutate(ctx context.Context) error"}, {Kind: "text", Text: "Mutate takes the lock.\n\n`Store.Mutate` on pkg.go.dev"}}},
 		{legacy, []hoverBlock{{Kind: "code", Language: "typescript", Text: "const answer: 42"}, {Kind: "text", Text: "The *answer*."}, {Kind: "code", Text: "a < b"}}},
+		{helm, []hoverBlock{{Kind: "text", Text: "chart/values.yaml"}, {Kind: "code", Language: "yaml", Text: "2"}}},
 		{json.RawMessage(`null`), []hoverBlock{}},
 	}
 	for _, c := range cases {
