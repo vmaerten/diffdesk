@@ -42,7 +42,6 @@ export function PanelTabs({
       >
         Symbol
       </button>
-      <span className="beta-badge">Beta</span>
     </div>
   )
 }

@@ -621,9 +621,7 @@ function IntelligencePane({ settings, onChange }: PaneProps) {
       <div className="settings-group">
         <label className="settings-field">
           <span className="settings-label">
-            <span>
-              Use language servers <span className="beta-badge">Beta</span>
-            </span>
+            <span>Use language servers</span>
             <small>⌘-hover for types, ⌘-click for definitions, on any branch or commit.</small>
           </span>
           <input

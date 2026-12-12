@@ -49,7 +49,7 @@ interface ServerRow {
 }
 
 /**
- * Code intelligence, a beta: its settings, and what the status bar says.
+ * Code intelligence: its settings, and what the status bar says.
  *
  * The harness's review server finds one language server, the fake one, as
  * `tsrs`; Go and Rust have none. Kept in one suite, run alone, because the
@@ -191,7 +191,7 @@ export default {
     await page.keyboard.press('Escape')
     check(
       'Turn On in IntelliSense shows the diff’s server in the status bar',
-      on.servers.join() === 'tsrs=idle' && on.text.endsWith('Beta'),
+      on.servers.join() === 'tsrs=idle',
       JSON.stringify(on),
     )
     check(

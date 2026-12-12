@@ -68,7 +68,6 @@ export default function ReviewFooter({
               {stateNote(language)}
             </span>
           ))}
-          <span className="beta-badge">Beta</span>
         </span>
       )}
       {nextPath && (

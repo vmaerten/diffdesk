@@ -30,7 +30,7 @@ export interface DesktopSettings extends AppearanceSettings {
   compactTitleBar: boolean
   /** Local action and scroll diagnostics, without source or comment text. */
   debugLogging: boolean
-  /** Beta: hover and definitions from the language servers installed on this Mac. */
+  /** Hover and definitions from the language servers installed on this Mac. */
   codeIntelligence: boolean
   /** References in a Symbol tab beside Comments, under code intelligence. */
   symbolPanel: boolean
