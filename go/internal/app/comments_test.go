@@ -202,25 +202,25 @@ func TestReplies(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := comments.reply(ctx, []string{"aaaa", "zzzz"}, AuthorAgent, "done", true); !errors.Is(err, errCommentMissing) {
+	if _, err := comments.reply(ctx, []string{"aaaa", "zzzz"}, AuthorAgent, "", "done", true); !errors.Is(err, errCommentMissing) {
 		t.Fatalf("an unknown ID: %v", err)
 	}
 	state, _, _ := comments.store.Snapshot()
 	if len(state.Comments[0].Replies) != 0 {
 		t.Fatal("a reply that failed for one ID was kept for another")
 	}
-	if open, err := comments.reply(ctx, []string{"aaaa", "bbbb"}, AuthorAgent, " Renamed. ", true); err != nil || open != 1 {
+	if open, err := comments.reply(ctx, []string{"aaaa", "bbbb"}, AuthorAgent, "codex", " Renamed. ", true); err != nil || open != 1 {
 		t.Fatalf("agent reply: %d %v", open, err)
 	}
 	if _, err := comments.markSent(ctx, []string{"aaaa1111"}, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if open, err := comments.reply(ctx, []string{"aaaa"}, AuthorReviewer, "Not quite.", false); err != nil || open != 2 {
+	if open, err := comments.reply(ctx, []string{"aaaa"}, AuthorReviewer, "", "Not quite.", false); err != nil || open != 2 {
 		t.Fatalf("reviewer reply: %d %v", open, err)
 	}
 	state, _, _ = comments.store.Snapshot()
 	first, second := state.Comments[0], state.Comments[1]
-	if len(first.Replies) != 2 || first.Replies[0] != (Reply{Author: AuthorAgent, Body: "Renamed.", CreatedAt: first.Replies[0].CreatedAt}) {
+	if len(first.Replies) != 2 || first.Replies[0] != (Reply{Author: AuthorAgent, Harness: "codex", Body: "Renamed.", CreatedAt: first.Replies[0].CreatedAt}) {
 		t.Fatalf("thread: %+v", first.Replies)
 	}
 	if first.Status != statusOpen || first.ResolvedBy != "" || first.SentAt != "" {

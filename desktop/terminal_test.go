@@ -84,3 +84,23 @@ func TestResolveFromTheTerminal(t *testing.T) {
 		t.Fatalf("reply without a message: %v", err)
 	}
 }
+
+func TestCommentAuthor(t *testing.T) {
+	for _, test := range []struct {
+		as              string
+		env             map[string]string
+		author, harness string
+	}{
+		{"", map[string]string{}, "reviewer", ""},
+		{"", map[string]string{"AI_AGENT": "claude-code_2-1-346_agent", "CODEX_SANDBOX": "seatbelt"}, "agent", "claude-code"},
+		{"", map[string]string{"CLAUDECODE": "1"}, "agent", "claude-code"},
+		{"", map[string]string{"CODEX_SANDBOX": "seatbelt"}, "agent", "codex"},
+		{"reviewer", map[string]string{"CLAUDECODE": "1"}, "reviewer", ""},
+		{"crush", map[string]string{}, "agent", "crush"},
+	} {
+		author, harness := commentAuthor(test.as, func(name string) string { return test.env[name] })
+		if author != test.author || harness != test.harness {
+			t.Errorf("--as %q with %v: %s %s", test.as, test.env, author, harness)
+		}
+	}
+}

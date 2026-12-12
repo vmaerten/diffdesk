@@ -61,9 +61,9 @@ func withoutFlag(args []string, flag string) ([]string, bool) {
 // `reply <id>… <message> [--resolve]`. A comment's ID is all they need, so
 // they take no target and no base.
 func changeComments(ctx context.Context, verb string, args []string, cwd string, stdout io.Writer) error {
-	usage := fmt.Errorf("usage: diffdesk comments %s <id>… [--as agent|reviewer] [--repo <path>]", verb)
+	usage := fmt.Errorf("usage: diffdesk comments %s <id>… [--as reviewer|agent|<harness>] [--repo <path>]", verb)
 	if verb == "reply" {
-		usage = fmt.Errorf("usage: diffdesk comments reply <id>… <message> [--resolve] [--as agent|reviewer] [--repo <path>]")
+		usage = fmt.Errorf("usage: diffdesk comments reply <id>… <message> [--resolve] [--as reviewer|agent|<harness>] [--repo <path>]")
 	}
 	var positional, flags []string
 	var as string
@@ -88,16 +88,13 @@ func changeComments(ctx context.Context, verb string, args []string, cwd string,
 	if err != nil {
 		return err
 	}
-	author, err := commentAuthor(as)
-	if err != nil {
-		return err
-	}
+	author, harness := commentAuthor(as, os.Getenv)
 	if request.base != "" || len(positional) == 0 || (verb == "reply" && len(positional) < 2) {
 		return usage
 	}
 	if verb == "reply" {
 		ids, message := positional[:len(positional)-1], positional[len(positional)-1]
-		return app.ReplyToComments(ctx, request.repo, ids, author, message, resolve, stdout)
+		return app.ReplyToComments(ctx, request.repo, ids, author, harness, message, resolve, stdout)
 	}
 	status := "resolved"
 	if verb == "reopen" {
@@ -111,16 +108,42 @@ func changeComments(ctx context.Context, verb string, args []string, cwd string,
 	return nil
 }
 
-// commentAuthor is --as, or the agent when the command runs inside one: Claude
-// Code sets CLAUDECODE, and other agents AI_AGENT.
-func commentAuthor(as string) (string, error) {
-	switch {
-	case as == app.AuthorAgent || as == app.AuthorReviewer:
-		return as, nil
-	case as != "":
-		return "", fmt.Errorf("--as takes agent or reviewer, not %q", as)
-	case os.Getenv("CLAUDECODE") == "1" || os.Getenv("AI_AGENT") != "":
-		return app.AuthorAgent, nil
+// commentAuthor says who runs the command, and for an agent its harness:
+// --as reviewer, agent or a harness name such as codex, or else what the
+// harness exports. Nothing found means the reviewer typed it.
+func commentAuthor(as string, getenv func(string) string) (author, harness string) {
+	switch as {
+	case app.AuthorReviewer:
+		return app.AuthorReviewer, ""
+	case app.AuthorAgent:
+		return app.AuthorAgent, detectHarness(getenv)
+	case "":
+		if harness := detectHarness(getenv); harness != "" {
+			return app.AuthorAgent, harness
+		}
+		return app.AuthorReviewer, ""
 	}
-	return app.AuthorReviewer, nil
+	return app.AuthorAgent, as
+}
+
+// detectHarness names the agent from what harnesses export: AI_AGENT, such as
+// claude-code_2-1-346_agent, then each one's own marker.
+func detectHarness(getenv func(string) string) string {
+	if agent := getenv("AI_AGENT"); agent != "" {
+		name, _, _ := strings.Cut(agent, "_")
+		return name
+	}
+	for _, marker := range []struct{ env, harness string }{
+		{"CLAUDECODE", "claude-code"},
+		{"CODEX_SANDBOX", "codex"},
+		{"CODEX_SANDBOX_NETWORK_DISABLED", "codex"},
+		{"GEMINI_CLI", "gemini-cli"},
+		{"CURSOR_AGENT", "cursor"},
+		{"OPENCODE_CLIENT", "opencode"},
+	} {
+		if getenv(marker.env) != "" {
+			return marker.harness
+		}
+	}
+	return ""
 }
