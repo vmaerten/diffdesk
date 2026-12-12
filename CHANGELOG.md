@@ -10,7 +10,16 @@
 - Agents know how to answer you: the text that Send, Copy and `diffdesk comments` share ends with a line asking the agent to post each answer with `diffdesk comments reply`. ([#343](https://github.com/vmaerten/diffdesk/pull/343))
 - See which agent answered: a reply shows the name and mark of its tool, such as Claude Code or Codex, found from the agent's environment or given with `--as`. ([#344](https://github.com/vmaerten/diffdesk/pull/344))
 - Answer the agent from the window: **Reply** under its answer, in the comments panel or in the thread under the line, reopens the comment for the next Send, and **Reopen** on a comment it resolved asks you why. ([#345](https://github.com/vmaerten/diffdesk/pull/345), [#347](https://github.com/vmaerten/diffdesk/pull/347))
+- Code intelligence is out of beta: hover, definitions and references from your language servers, now checked with basedpyright and helm_ls too. It stays off until you turn it on in **Settings › Intelligence**. ([#348](https://github.com/vmaerten/diffdesk/pull/348))
 - Find the debug log without a path to type: Settings → Diagnostics has **Show in Finder**, which selects `debug.log`, or opens its folder before anything has been logged. ([#334](https://github.com/vmaerten/diffdesk/pull/334))
+
+### 🐛 Fixes
+
+- Helm value hovers show the values file as plain text, without Markdown `###` marks. ([#348](https://github.com/vmaerten/diffdesk/pull/348))
+
+### 🔧 Internal
+
+- The `code-intelligence` UI suite passes again, run alone after the parallel suites since it changes settings the review server shares. ([#348](https://github.com/vmaerten/diffdesk/pull/348))
 
 ## 0.12.0
 
