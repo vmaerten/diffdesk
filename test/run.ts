@@ -34,6 +34,7 @@ import markdown from './suites/markdown.ts'
 import fileMenu from './suites/fileMenu.ts'
 import codeIntelligence from './suites/codeIntelligence.ts'
 import resolve from './suites/resolve.ts'
+import agentSend from './suites/agentSend.ts'
 import github from './suites/github.ts'
 import palette from './suites/palette.ts'
 import debugLogging from './suites/debugLogging.ts'
@@ -63,6 +64,7 @@ const SUITES: Suite[] = [
   fileMenu,
   codeIntelligence,
   resolve,
+  agentSend,
   github,
   palette,
   debugLogging,

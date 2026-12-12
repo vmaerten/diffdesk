@@ -308,6 +308,7 @@ func run() error {
 	item(reviewMenu, "Reset Viewed", "", command("reset-viewed"))
 	reviewMenu.AddSeparator()
 	item(reviewMenu, "Copy All Comments", "Shift+CmdOrCtrl+c", command("copy-comments"))
+	item(reviewMenu, "Send Comments to Agent", "Shift+CmdOrCtrl+return", command("send-comments"))
 	appMenu.AddRole(application.WindowMenu)
 	helpMenu := appMenu.AddSubmenu("Help")
 	item(helpMenu, "Keyboard Shortcuts", "", command("shortcuts"))
