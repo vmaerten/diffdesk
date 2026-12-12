@@ -420,6 +420,14 @@ export default function App({
     }
   })
 
+  const replyToComment = useStableCallback(async (id: string, body: string) => {
+    try {
+      await commentPersistence.reply(id, body)
+    } catch (cause) {
+      setError(`could not reply: ${cause instanceof Error ? cause.message : cause}`)
+    }
+  })
+
   /** Only the comments: the diff stays as it is while the agent answers. */
   const readComments = useStableCallback(async () => {
     if (!repoId || !data) return
@@ -867,6 +875,7 @@ export default function App({
         onResolve={resolveComment}
         agentResolved={agentResolved}
         onReopen={reopenComment}
+        onReply={(id, body) => void replyToComment(id, body)}
         onRetry={(comment) => {
           void commentPersistence.retry(comment.id)
         }}

@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import type { ServedComment } from '../../src/types.ts'
 import { wholeFile } from '../../src/export.ts'
 import type { SaveState } from './commentPersistence.ts'
@@ -12,6 +12,46 @@ export const lineLabel = (start: number, end: number) =>
 export const commentLabel = (comment: Pick<ServedComment, 'path' | 'start' | 'end'>) =>
   !wholeFile(comment) ? lineLabel(comment.start, comment.end) : comment.path ? 'File' : 'Review'
 
+function ReplyForm({ onSend, onCancel }: { onSend: (body: string) => void; onCancel: () => void }) {
+  const [draft, setDraft] = useState('')
+  return (
+    <form
+      className="comment-reply-form"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (draft.trim()) onSend(draft)
+      }}
+    >
+      <textarea
+        rows={2}
+        autoFocus
+        aria-label="Reply to the agent"
+        placeholder="Reply to the agent…"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            onCancel()
+          }
+          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault()
+            event.currentTarget.form?.requestSubmit()
+          }
+        }}
+      />
+      <footer>
+        <button type="button" className="button" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="submit" className="button primary" disabled={!draft.trim()}>
+          Reply
+        </button>
+      </footer>
+    </form>
+  )
+}
+
 export default function CommentCard({
   comment,
   currentRange,
@@ -23,6 +63,7 @@ export default function CommentCard({
   onResolve,
   onReopen,
   onRetry,
+  reply,
   collapsed = false,
   onToggle,
   children,
@@ -39,6 +80,13 @@ export default function CommentCard({
   /** Offered on a resolved comment in place of Resolve. */
   onReopen?: (id: string) => void
   onRetry: (comment: ServedComment) => void
+  /** Where the reviewer can answer the agent under its reply. */
+  reply?: {
+    open: boolean
+    onOpen: () => void
+    onClose: () => void
+    onSend: (id: string, body: string) => void
+  }
   collapsed?: boolean
   onToggle?: () => void
   children?: ReactNode
@@ -197,13 +245,32 @@ export default function CommentCard({
         <p>{comment.body}</p>
         {comment.replies && comment.replies.length > 0 && (
           <ol className="comment-replies" aria-label="Replies">
-            {comment.replies.map((reply) => (
-              <li key={reply.createdAt + reply.author} className={`comment-reply ${reply.author}`}>
-                <ReplyAuthor reply={reply} />
-                <p>{reply.body}</p>
+            {comment.replies.map((answer) => (
+              <li
+                key={answer.createdAt + answer.author}
+                className={`comment-reply ${answer.author}`}
+              >
+                <ReplyAuthor reply={answer} />
+                <p>{answer.body}</p>
               </li>
             ))}
           </ol>
+        )}
+        {reply?.open ? (
+          <ReplyForm
+            onCancel={reply.onClose}
+            onSend={(body) => {
+              reply.onSend(comment.id, body)
+              reply.onClose()
+            }}
+          />
+        ) : (
+          reply &&
+          comment.replies?.some((item) => item.author === 'agent') && (
+            <button type="button" className="link comment-reply-open" onClick={reply.onOpen}>
+              Reply
+            </button>
+          )
         )}
         {(comment.stale || comment.code.length === 0) && comment.anchor.length > 0 && (
           <details className="comment-original">

@@ -12,6 +12,7 @@ interface CommentTransport {
   save: (comment: ServedComment, query: string, editing: boolean) => Promise<ServedComment>
   remove: (id: string) => Promise<void>
   setStatus: (id: string, status: CommentStatus) => Promise<Comment>
+  reply: (id: string, body: string) => Promise<Comment>
 }
 
 interface PendingSave {
@@ -100,18 +101,19 @@ export function createCommentPersistence(transport: CommentTransport) {
     })
   }
 
-  const setStatus = (id: string, status: CommentStatus) => {
+  // Shows the change at once, then keeps what the server answers of the thread.
+  const discuss = (
+    id: string,
+    change: (comment: ServedComment) => Partial<Comment>,
+    send: () => Promise<Comment>,
+  ) => {
     const comment = snapshot.comments.find((item) => item.id === id)
     if (!comment) return Promise.resolve()
     const previous = local.get(id)
     const entry: PendingSave = {
       kind: 'save',
       branch,
-      comment: {
-        ...comment,
-        status,
-        resolvedBy: status === 'resolved' ? 'reviewer' : undefined,
-      },
+      comment: { ...comment, ...change(comment) },
       query: '',
       editing: true,
       status: 'saving',
@@ -121,8 +123,14 @@ export function createCommentPersistence(transport: CommentTransport) {
     publish()
     return enqueue(id, async () => {
       try {
-        const saved = await transport.setStatus(id, status)
-        entry.comment = { ...entry.comment, status: saved.status, resolvedBy: saved.resolvedBy }
+        const saved = await send()
+        entry.comment = {
+          ...entry.comment,
+          status: saved.status,
+          resolvedBy: saved.resolvedBy,
+          replies: saved.replies,
+          sentAt: saved.sentAt,
+        }
         entry.status = null
       } catch (error) {
         if (local.get(id) === entry) {
@@ -136,6 +144,13 @@ export function createCommentPersistence(transport: CommentTransport) {
       if (local.get(id) === entry) publish()
     })
   }
+
+  const setStatus = (id: string, status: CommentStatus) =>
+    discuss(
+      id,
+      () => ({ status, resolvedBy: status === 'resolved' ? 'reviewer' : undefined }),
+      () => transport.setStatus(id, status),
+    )
 
   return {
     getSnapshot: () => snapshot,
@@ -256,6 +271,21 @@ export function createCommentPersistence(transport: CommentTransport) {
     resolve: (id: string) => setStatus(id, 'resolved'),
     /** Optimistic too: a comment the agent resolved comes back into the review. */
     reopen: (id: string) => setStatus(id, 'open'),
+    /** The reviewer's answer reopens the comment, to go out with the next Send. */
+    reply: (id: string, body: string) =>
+      discuss(
+        id,
+        (comment) => ({
+          status: 'open',
+          resolvedBy: undefined,
+          sentAt: undefined,
+          replies: [
+            ...(comment.replies ?? []),
+            { author: 'reviewer', body: body.trim(), createdAt: new Date().toISOString() },
+          ],
+        }),
+        () => transport.reply(id, body),
+      ),
   }
 }
 
@@ -296,6 +326,16 @@ export function createRepositoryCommentPersistence(repoId: string | null): Comme
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ id }),
+      })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const body: { comment: Comment } = await response.json()
+      return body.comment
+    },
+    reply: async (id, text) => {
+      const response = await fetch(`/r/${repoId}/api/comments/reply`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id, body: text }),
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const body: { comment: Comment } = await response.json()
