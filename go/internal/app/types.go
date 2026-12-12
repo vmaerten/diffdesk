@@ -80,6 +80,8 @@ type Comment struct {
 	Branch    string   `json:"branch,omitempty"`
 	CreatedAt string   `json:"createdAt"`
 	Status    string   `json:"status"`
+	// SentAt is when the comment last went to an agent; editing or reopening clears it.
+	SentAt string `json:"sentAt,omitempty"`
 }
 type ServedComment struct {
 	Comment

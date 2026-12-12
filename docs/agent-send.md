@@ -63,7 +63,7 @@ Partout : Review › Send Comments to Agent (⇧⌘↩, à vérifier contre ⌘�
 
 ### Côté Go
 
-`desktop/agent.go` : un script Lua embarqué, lancé par `rex do -`, rend la liste des agents en JSON ; `SendToAgent(review, blockID)` relit l'agent, écrit le texte, puis pose `sentAt` sous le verrou du state. Les tests remplacent l'exécution de `rex` par une fonction, sans serveur Rex.
+`go/internal/app/agent.go`, derrière l'API locale de la review comme les commentaires, pas en bindings Wails : `GET agents` et `POST agents/send`. Un script Lua embarqué (`agent.lua`), lancé par `rex --autostart=false do -`, liste les agents ou, avec un block et un texte, relit l'agent et écrit. La page envoie le texte de Copy all (`asText`) et les IDs ; Go retire les `ESC` du texte, pour qu'un commentaire ne puisse pas fermer le bracketed paste, puis pose `sentAt` sous le verrou du state. `rex` est cherché dans le PATH puis dans le dossier d'installation de Rex ; `DIFFDESK_REX` le remplace par un faux dans les tests, comme `DIFFDESK_GH`.
 
 ## Plus tard : channels de Claude Code
 
@@ -79,8 +79,8 @@ Préfixe `agent-send/`, en pile `gh stack` ; ce plan ouvre la pile.
 
 ### 02 · `agent-send/02-rex` — Trouver et envoyer
 
-- `desktop/agent.go` : script Lua, recherche, envoi, `sentAt` dans le state.
-- Bindings `Agents(review)` et `SendToAgent(review, blockID)`.
+- `go/internal/app/agent.go` et `agent.lua` : recherche, envoi, `sentAt` dans le state.
+- Routes `GET agents` et `POST agents/send`.
 - Tests Go avec un faux `rex`.
 
 ### 03 · `agent-send/03-ui` — Interface
