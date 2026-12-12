@@ -27,6 +27,7 @@ export type ReviewCommand =
   | 'whitespace'
   | 'comments'
   | 'copy-comments'
+  | 'send-comments'
   | 'reset-viewed'
   | 'palette'
   | 'go-to-file'
@@ -115,6 +116,7 @@ export const COMMANDS: CommandEntry[] = [
   { name: 'reveal', label: 'Reveal in Finder', group: 'Review' },
   { name: 'reset-viewed', label: 'Reset Viewed', group: 'Review' },
   { name: 'copy-comments', label: 'Copy All Comments', group: 'Review', keys: '⇧⌘C' },
+  { name: 'send-comments', label: 'Send Comments to Agent', group: 'Review', keys: '⇧⌘↩' },
   { name: 'refresh', label: 'Refresh', group: 'Review', keys: 'r' },
   { name: 'shortcuts', label: 'Keyboard Shortcuts', group: 'Help' },
   { name: 'website', label: 'Diffdesk Website', group: 'Help' },

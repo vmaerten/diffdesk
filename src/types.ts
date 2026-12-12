@@ -160,6 +160,22 @@ export interface Comment {
   createdAt: string
   /** Resolved comments are closed but kept; absent until the server has it. */
   status?: CommentStatus
+  /** When it last went to an agent; editing or reopening it clears this. */
+  sentAt?: string
+}
+
+/** A Rex pane running Claude Code, as `GET agents` lists it. */
+export interface Agent {
+  block: string
+  /** The Rex session's name. */
+  session: string
+  tab: number
+  title: string
+  cwd: string
+  /** As Claude Code reports it: working, idle, blocked, done… */
+  state: string
+  /** It works in the reviewed checkout. */
+  matches: boolean
 }
 
 export type CommentStatus = 'open' | 'resolved'

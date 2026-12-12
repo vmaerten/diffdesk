@@ -204,6 +204,17 @@ export function createCommentPersistence(transport: CommentTransport) {
         if (local.get(id) === entry) publish()
       })
     },
+    /** The server stamped these comments as sent to an agent: nothing to write. */
+    markSent: (sent: Comment[]) => {
+      const sentAt = new Map(sent.map((comment) => [comment.id, comment.sentAt]))
+      served = served.map((comment) =>
+        sentAt.has(comment.id) ? { ...comment, sentAt: sentAt.get(comment.id) } : comment,
+      )
+      for (const [id, entry] of local)
+        if (entry.comment && sentAt.has(id))
+          entry.comment = { ...entry.comment, sentAt: sentAt.get(id) }
+      publish()
+    },
     /** Optimistic like a delete: the comment leaves the review, and comes back if the write fails. */
     resolve: (id: string) => {
       const comment = snapshot.comments.find((item) => item.id === id)

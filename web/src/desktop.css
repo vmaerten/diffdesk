@@ -2436,3 +2436,79 @@ button.stack-branch:focus-visible::after {
   font: 11px/1.5 var(--mono);
   white-space: pre-wrap;
 }
+
+/* Send to agent: the target under the panel's buttons, and the picker. */
+.desktop-review .comments-panel.inline .agent-target {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 8px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.agent-target [role='status'] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-target .link {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.agent-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--success);
+}
+.agent-dot.working {
+  background: var(--warning-border);
+}
+.agent-dot.blocked,
+.agent-dot.none {
+  background: var(--border);
+}
+.agent-picker ul {
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.agent-picker li + li {
+  border-top: 1px solid var(--border);
+}
+.agent-picker h3 {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+}
+.agent-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  text-align: left;
+}
+.agent-row:hover:not(:disabled),
+.agent-row[aria-current] {
+  background: rgb(61 135 245 / 10%);
+}
+.agent-row:disabled {
+  opacity: 0.55;
+}
+.agent-what {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.agent-what small {
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,9 +1,21 @@
 import { useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
-import type { ServedComment } from '../../src/types.ts'
+import type { Agent, ServedComment } from '../../src/types.ts'
+import { agentLabel } from './agents.ts'
 import type { SaveState } from './commentPersistence.ts'
 import CommentCard, { commentLabel } from './CommentCard.tsx'
 import Icon from './Icon.tsx'
 import { treeOrder } from './fileOrder.ts'
+
+/** Sending to a Rex agent; absent without Rex. */
+export interface AgentSend {
+  target: Agent | null
+  /** Open comments not sent yet. */
+  unsent: number
+  /** Momentary, after a send: how many went. */
+  sent: number | null
+  onSend: () => void
+  onChange: () => void
+}
 
 export default function CommentsPanel({
   savedEditor,
@@ -25,6 +37,7 @@ export default function CommentsPanel({
   onCompose,
   onCreate,
   tabs,
+  agent,
 }: {
   savedEditor?: RefObject<{ editing: string | null; draft: string }>
   open: boolean
@@ -48,6 +61,7 @@ export default function CommentsPanel({
   onCreate: (path: string, body: string) => void
   /** Comments and Symbol, in place of the title, while code intelligence shows both. */
   tabs?: ReactNode
+  agent?: AgentSend
 }) {
   const [editing, setEditing] = useState<string | null>(savedEditor?.current.editing ?? null)
   const [draft, setDraft] = useState(savedEditor?.current.draft ?? '')
@@ -88,13 +102,39 @@ export default function CommentsPanel({
     <div className="comments-panel-toolbar">
       <button
         type="button"
-        className="button primary"
+        className={agent ? 'button' : 'button primary'}
         disabled={comments.length === 0}
         onClick={() => onCopy()}
       >
         <Icon name="copy" />
         {copied === 'all' ? 'Copied' : 'Copy all'}
         <kbd>⇧⌘C</kbd>
+      </button>
+      {agent && (
+        <button
+          type="button"
+          className="button primary agent-send"
+          disabled={agent.unsent === 0}
+          onClick={agent.onSend}
+        >
+          {agent.unsent === 0 ? 'All sent' : `Send ${agent.unsent} to agent`}
+          <kbd>⇧⌘↩</kbd>
+        </button>
+      )}
+    </div>
+  )
+  const target = agent && (
+    <div className="agent-target">
+      <span className={`agent-dot ${agent.target?.state ?? 'none'}`} aria-hidden="true" />
+      <span role="status">
+        {agent.sent !== null
+          ? `Sent ${agent.sent} to ${agent.target ? agentLabel(agent.target) : 'the agent'}`
+          : agent.target
+            ? `→ ${agentLabel(agent.target)} · ${agent.target.state}`
+            : 'No agent chosen'}
+      </span>
+      <button type="button" className="link" onClick={agent.onChange}>
+        {agent.target ? 'Change…' : 'Choose…'}
       </button>
     </div>
   )
@@ -252,6 +292,7 @@ export default function CommentsPanel({
           ))}
       </div>
       {toolbar}
+      {target}
     </>
   )
   return (

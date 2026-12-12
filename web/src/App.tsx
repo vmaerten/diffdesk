@@ -22,6 +22,8 @@ import { useViewedPersistence, type ViewedPersistence } from './viewedPersistenc
 
 import type { SyntaxTheme } from './theme.ts'
 import CommentsPanel from './CommentsPanel.tsx'
+import AgentPicker from './AgentPicker.tsx'
+import { agentTarget, useAgents } from './agents.ts'
 import { comparisonNote, type Picker, type ComparisonProps } from './ComparisonControls.tsx'
 import { untrackedToggleable, workingTreeToggleable } from './ScopeControls.tsx'
 import DesktopToolbar from './DesktopToolbar.tsx'
@@ -342,6 +344,68 @@ export default function App({
     }
   })
 
+  const agents = useAgents(repoId, data?.commentBranch)
+  const refreshAgents = agents.refresh
+  /** The picker is open: to send once an agent is picked, or only to change it. */
+  const [choosingAgent, setChoosingAgent] = useState<'send' | 'change' | null>(null)
+  const [sentCount, setSentCount] = useState<number | null>(null)
+  const sentTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** A comment still being saved has no ID on the server to stamp: it waits for the next send. */
+  const unsent = useMemo(
+    () => comments.filter((comment) => !comment.sentAt && !saving.has(comment.id)),
+    [comments, saving],
+  )
+  useEffect(() => {
+    if (!commentsOpen) return
+    void refreshAgents()
+    const onFocus = () => void refreshAgents()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [commentsOpen, refreshAgents])
+  useEffect(
+    () => () => {
+      if (sentTimer.current) clearTimeout(sentTimer.current)
+    },
+    [],
+  )
+
+  /**
+   * Paste the open comments not sent yet into the agent's prompt, as Copy all
+   * writes them. Without an agent picked or found, the picker asks first.
+   */
+  const sendComments = useStableCallback(async (block?: string) => {
+    if (!data || unsent.length === 0) return
+    setCopyError(null)
+    if (!block) {
+      const list = await refreshAgents()
+      block = agentTarget(list.agents, agents.picked)?.block
+      if (!block) {
+        setChoosingAgent('send')
+        return
+      }
+    }
+    try {
+      const response = await fetch(`/r/${repoId}/api/agents/send`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          block,
+          text: asText(unsent, { range: data.range }),
+          ids: unsent.map((comment) => comment.id),
+        }),
+      })
+      const body: { comments?: ServedComment[]; error?: string } = await response.json()
+      if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`)
+      commentPersistence.markSent(body.comments ?? [])
+      setSentCount(body.comments?.length ?? 0)
+      if (sentTimer.current) clearTimeout(sentTimer.current)
+      sentTimer.current = setTimeout(() => setSentCount(null), 3000)
+    } catch (cause) {
+      setCopyError(`Could not send to the agent. ${cause instanceof Error ? cause.message : ''}`)
+    }
+    void refreshAgents()
+  })
+
   const resolveComment = useStableCallback(async (id: string) => {
     try {
       await commentPersistence.resolve(id)
@@ -568,6 +632,9 @@ export default function App({
       case 'copy-comments':
         if (comments.length > 0) void copyComments()
         break
+      case 'send-comments':
+        void sendComments()
+        break
       case 'reset-viewed':
         void resetViewed()
         break
@@ -659,6 +726,7 @@ export default function App({
       reveal: !!activePath && onReveal !== undefined,
       'reset-viewed': viewedCount > 0,
       'copy-comments': comments.length > 0,
+      'send-comments': agents.available && unsent.length > 0,
       'check-updates':
         !!window.go && !['checking', 'installing', 'restarting'].includes(update.status),
       'install-update': update.status === 'available',
@@ -777,6 +845,34 @@ export default function App({
           submitComment({ path, side: 'additions', start: 0, end: 0, editing: null, body })
           setComposing(null)
         }}
+        agent={
+          agents.available
+            ? {
+                target: agents.target,
+                unsent: unsent.length,
+                sent: sentCount,
+                onSend: () => void sendComments(),
+                onChange: () => {
+                  void refreshAgents()
+                  setChoosingAgent('change')
+                },
+              }
+            : undefined
+        }
+      />
+      <AgentPicker
+        open={choosingAgent !== null}
+        agents={agents.agents}
+        picked={agents.target?.block ?? null}
+        sending={choosingAgent === 'send' ? unsent.length : 0}
+        onPick={(agent) => {
+          agents.pick(agent.block)
+          const send = choosingAgent === 'send'
+          setChoosingAgent(null)
+          if (send) void sendComments(agent.block)
+        }}
+        onRefresh={() => void refreshAgents()}
+        onClose={() => setChoosingAgent(null)}
       />
       {symbolTab && (
         <SymbolPanel

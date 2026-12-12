@@ -88,6 +88,14 @@ export default function CommentCard({
             Lines changed
           </span>
         )}
+        {comment.sentAt && (
+          <span
+            className="badge on"
+            title={`Sent to the agent ${new Date(comment.sentAt).toLocaleString()}`}
+          >
+            Sent
+          </span>
+        )}
         {!onToggle && <span className="spacer" />}
         {state === 'saving' && (
           <span className="comment-state" role="status">
