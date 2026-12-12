@@ -2556,7 +2556,8 @@ button.stack-branch:focus-visible::after {
   border-radius: 6px;
   background: var(--bg);
   color: var(--text);
-  resize: vertical;
+  /* In the diff, as for the composer: a card that grew would not be remeasured. */
+  resize: none;
 }
 .comment-reply-form textarea:focus {
   border-color: var(--accent);

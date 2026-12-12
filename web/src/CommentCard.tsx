@@ -12,8 +12,18 @@ export const lineLabel = (start: number, end: number) =>
 export const commentLabel = (comment: Pick<ServedComment, 'path' | 'start' | 'end'>) =>
   !wholeFile(comment) ? lineLabel(comment.start, comment.end) : comment.path ? 'File' : 'Review'
 
-function ReplyForm({ onSend, onCancel }: { onSend: (body: string) => void; onCancel: () => void }) {
-  const [draft, setDraft] = useState('')
+function ReplyForm({
+  initial = '',
+  onDraft,
+  onSend,
+  onCancel,
+}: {
+  initial?: string
+  onDraft?: (text: string) => void
+  onSend: (body: string) => void
+  onCancel: () => void
+}) {
+  const [draft, setDraft] = useState(initial)
   return (
     <form
       className="comment-reply-form"
@@ -28,7 +38,10 @@ function ReplyForm({ onSend, onCancel }: { onSend: (body: string) => void; onCan
         aria-label="Reply to the agent"
         placeholder="Reply to the agent…"
         value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => {
+          setDraft(event.target.value)
+          onDraft?.(event.target.value)
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.stopPropagation()
@@ -86,6 +99,9 @@ export default function CommentCard({
     onOpen: () => void
     onClose: () => void
     onSend: (id: string, body: string) => void
+    /** Kept outside the card where scrolling can unmount it. */
+    draft?: string
+    onDraft?: (text: string) => void
   }
   collapsed?: boolean
   onToggle?: () => void
@@ -258,6 +274,8 @@ export default function CommentCard({
         )}
         {reply?.open ? (
           <ReplyForm
+            initial={reply.draft}
+            onDraft={reply.onDraft}
             onCancel={reply.onClose}
             onSend={(body) => {
               reply.onSend(comment.id, body)
