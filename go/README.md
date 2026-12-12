@@ -43,7 +43,7 @@ The base resolves in this order: an explicit URL or `--base` choice, gh-stack me
 
 `target` reviews a revision without checking it out. `committed` excludes staged and unstaged work from a checkout review. `commit` shows the selected commit's own diff against its first parent, or the empty tree for a root commit; its Viewed state uses that parent/commit pair. An unavailable commit falls back to the whole range with a notice. Invalid bases or targets fail explicitly.
 
-`task test` checks payloads, context and anchors against Git across these scopes in `goRevisions.ts`. The shared UI suites in `test/run.ts` drive the built desktop UI against Go in headless Chrome, with the Wails bindings simulated by `desktop/simulator.ts`. Each suite gets its own fixture and browser context, and several run at once: half the cores, at most 8; `DIFFDESK_TEST_JOBS` overrides it.
+`task test` checks payloads, context and anchors against Git across these scopes in `goRevisions.ts`. The shared UI suites in `test/run.ts` drive the built desktop UI against Go in headless Chrome, with the Wails bindings simulated by `desktop/simulator.ts`. Each suite gets its own fixture and browser context, and several run at once: half the cores, at most 8; `DIFFDESK_TEST_JOBS` overrides it. A suite marked `exclusive`, such as `code-intelligence`, which changes settings the server shares, runs alone after the others.
 
 ## Image previews
 

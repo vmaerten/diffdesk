@@ -165,12 +165,18 @@ if (selected.length > 0) {
           process.stdout.write(`\n${suite.name} (${seconds}s)\n${output}`)
         }
       }
-      const queue = selected.map((suite, index) => () => run(suite, fixtures[index]!))
+      const paired = selected.map((suite, index) => ({ suite, fixture: fixtures[index]! }))
+      const queue = paired.filter(({ suite }) => !suite.exclusive)
       await Promise.all(
         Array.from({ length: Math.min(jobs, queue.length) }, async () => {
-          for (let next = queue.shift(); next; next = queue.shift()) await next()
+          for (let next = queue.shift(); next; next = queue.shift()) {
+            await run(next.suite, next.fixture)
+          }
         }),
       )
+      for (const { suite, fixture } of paired) {
+        if (suite.exclusive) await run(suite, fixture)
+      }
     })
   } finally {
     for (const fixture of fixtures) fixture.cleanup()

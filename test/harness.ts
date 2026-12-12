@@ -50,6 +50,8 @@ export interface Harness {
 
 export interface Suite {
   name: string
+  /** Runs alone, after the others: it changes state the review server shares. */
+  exclusive?: boolean
   run: (harness: Harness, check: Check) => Promise<void>
 }
 
