@@ -284,6 +284,8 @@ export interface HunkPlace {
 export interface ServedHunk {
   id: string
   at: HunkPlace | null
+  /** The stop's note on this hunk, if it has one. */
+  note?: string
 }
 
 export interface WalkthroughStop {

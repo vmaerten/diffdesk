@@ -38,6 +38,7 @@ import type {
   ImageComparison,
   ServedComment,
   ViewedMap,
+  ServedHunk,
   WalkthroughStop,
 } from '../../src/types.ts'
 import { WalkthroughStopCard } from './WalkthroughPanel.tsx'
@@ -85,6 +86,8 @@ export interface StopMarker {
   side: DiffSide
   line: number
   stop: WalkthroughStop
+  /** The hunk this marker sits on. */
+  hunk: ServedHunk
   chapter: string
   index: number
   total: number

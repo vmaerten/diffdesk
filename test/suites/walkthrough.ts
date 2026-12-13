@@ -32,6 +32,7 @@ const tour = {
             summary: 'New file, and the parser shrinks.',
             prose: 'Read `cache.ts` first.',
             hunks: ['src/core/cache.ts#1', 'src/core/parser.ts#1'],
+            notes: [{ hunk: 'src/core/cache.ts#1', body: 'The cache itself.' }],
           },
         ],
       },
@@ -111,6 +112,11 @@ export default {
       'n moves to the next stop and shows its prose above its code',
       (await page.$eval('.walkthrough-card .walkthrough-prose', (prose) => prose.innerHTML)) ===
         'Read <code>cache.ts</code> first.',
+    )
+    check(
+      'the card shows its hunk’s note',
+      (await page.$eval('.walkthrough-card .walkthrough-hunk-note', (note) => note.textContent)) ===
+        'The cache itself.',
     )
     await page.waitForFunction(
       () =>

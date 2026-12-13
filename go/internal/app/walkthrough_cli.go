@@ -186,6 +186,9 @@ func ShowWalkthrough(ctx context.Context, repoPath string, selection Selection, 
 				fmt.Fprintf(&text, "    %s\n", stop.Prose)
 			}
 			fmt.Fprintf(&text, "    %s\n", list(stop.Hunks))
+			for _, note := range stop.Notes {
+				fmt.Fprintf(&text, "    %s: %s\n", list([]string{note.Hunk}), note.Body)
+			}
 		}
 	}
 	located := map[*hunk]bool{}

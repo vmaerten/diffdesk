@@ -58,6 +58,7 @@ Un document JSON, version 1, inspiré de celui de codiff mais réduit à ce que 
 - Pas d'icône, de notes par hunk, de message de commit ni de partage : Diffdesk relit, il ne commite pas.
 - Plafonds repris de codiff : 1 à 6 chapitres, 14 arrêts au plus, 14 hunks par arrêt, un titre de chapitre de 16 caractères au plus (#352). Le guide demande aussi des titres d'arrêt de 2 à 6 mots, sans les vérifier : leur longueur varie trop d'une langue à l'autre. Un hunk apparaît une fois au plus ; ceux qu'aucun arrêt ne cite vont d'office dans `support`.
 - La prose accepte le code en ligne entre backticks, rien d'autre.
+- Un arrêt peut porter des `notes`, une phrase sur l'un de ses hunks quand la prose ne dit pas son rôle (#353). La carte du diff montre la note du premier hunk, l'étiquette des autres hunks montre la leur.
 
 ### Deux façons de l'écrire
 

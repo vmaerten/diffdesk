@@ -56,6 +56,9 @@ func TestWalkthroughValidation(t *testing.T) {
 		{"no summary", strings.Replace(valid, `"summary":"s",`, "", 1), "stops[0]: summary is required"},
 		{"too many stops", `{"version":1,"title":"T","chapters":[{"title":"C","stops":[` + manyStops + `{"title":"S","summary":"s","hunks":["b.go#1"]}]}]}`, "15 stops given, 14 at most"},
 		{"version", strings.Replace(valid, `"version":1`, `"version":2`, 1), "version must be 1"},
+		{"note", strings.Replace(valid, `"hunks":["a.go#1","b.go#1"]`, `"hunks":["a.go#1","b.go#1"],"notes":[{"hunk":"b.go#1","body":"b"}]`, 1), ""},
+		{"note on another stop's hunk", strings.Replace(valid, `"hunks":["a.go#1","b.go#1"]`, `"hunks":["a.go#1","b.go#1"],"notes":[{"hunk":"a.go#2","body":"b"}]`, 1), `notes[0]: hunk "a.go#2" is not one of this stop's hunks`},
+		{"two notes on a hunk", strings.Replace(valid, `"hunks":["a.go#1","b.go#1"]`, `"hunks":["a.go#1","b.go#1"],"notes":[{"hunk":"a.go#1","body":"b"},{"hunk":"a.go#1","body":"c"}]`, 1), `notes[1]: hunk "a.go#1" already has a note`},
 		{"long chapter title", strings.Replace(valid, `"title":"C"`, `"title":"Interface utilisateur"`, 1), `title "Interface utilisateur" has 21 characters, 16 at most`},
 		{"accented chapter title", strings.Replace(valid, `"title":"C"`, `"title":"Sécurité réseau"`, 1), ""},
 	} {
@@ -100,7 +103,7 @@ func TestWalkthroughFindsItsHunksAgain(t *testing.T) {
 		return out.String()
 	}
 
-	document := `{"version":1,"title":"Tour","chapters":[{"title":"Code","stops":[{"title":"The change","summary":"Line 50 changes.","hunks":["code.txt#1"]}]}]}`
+	document := `{"version":1,"title":"Tour","chapters":[{"title":"Code","stops":[{"title":"The change","summary":"Line 50 changes.","hunks":["code.txt#1"],"notes":[{"hunk":"code.txt#1","body":"Only line 50 moves."}]}]}]}`
 	var out bytes.Buffer
 	if err := SetWalkthrough(ctx, path, selection, strings.NewReader(document), &out); err != nil || out.String() != "Walkthrough saved for feature: 1 stops, 1 of 2 hunks.\n" {
 		t.Fatalf("set: %v %q", err, out.String())
@@ -111,7 +114,7 @@ func TestWalkthroughFindsItsHunksAgain(t *testing.T) {
 
 	// A hunk added above renumbers the cited one; its content still finds it.
 	writeFixture(t, path, "code.txt", strings.Replace(strings.Replace(original, "line 50\n", "changed 50\n", 1), "line 5\n", "changed 5\n", 1))
-	if got := show(); !strings.Contains(got, "    code.txt#2\n") || !strings.Contains(got, "Not in the walkthrough: code.txt#1, notes.txt#1") {
+	if got := show(); !strings.Contains(got, "    code.txt#2\n    code.txt#2: Only line 50 moves.\n") || !strings.Contains(got, "Not in the walkthrough: code.txt#1, notes.txt#1") {
 		t.Fatalf("after a hunk above:\n%s", got)
 	}
 
