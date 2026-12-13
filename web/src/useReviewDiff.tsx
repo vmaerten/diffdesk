@@ -38,7 +38,9 @@ import type {
   ImageComparison,
   ServedComment,
   ViewedMap,
+  WalkthroughStop,
 } from '../../src/types.ts'
+import { WalkthroughStopCard } from './WalkthroughPanel.tsx'
 
 /** The loaded comparison, with a signal that ends when another one replaces it. */
 export type LoadedReviewDiff = DiffPayload & {
@@ -72,7 +74,26 @@ interface ReviewDiffOptions {
   onCommentFile: (path: string) => void
   /** Hover and ⌘-click on symbols. */
   tokenHandlers?: TokenHandlers
+  /** The current walkthrough stop's hunks, each marked by a card at its first row. */
+  stopMarkers?: StopMarker[]
+  onStopStep?: (by: number) => void
 }
+
+/** A card at a hunk's first row that names the walkthrough stop it belongs to. */
+export interface StopMarker {
+  path: string
+  side: DiffSide
+  line: number
+  stop: WalkthroughStop
+  chapter: string
+  index: number
+  total: number
+  /** The stop's first hunk still in the diff, which carries its text. */
+  first: boolean
+}
+
+const NO_MARKERS: StopMarker[] = []
+const noStep = () => {}
 
 const NO_LINES: ReadonlySet<number> = new Set()
 
@@ -138,6 +159,8 @@ export function useReviewDiff({
   onRevealFile: revealFile,
   onCommentFile: commentFile,
   tokenHandlers,
+  stopMarkers = NO_MARKERS,
+  onStopStep = noStep,
 }: ReviewDiffOptions) {
   const viewRef = useRef<CodeViewHandle<undefined, undefined>>(null)
   const paneRef = useRef<HTMLDivElement>(null)
@@ -349,6 +372,14 @@ export function useReviewDiff({
     // An open composer is an annotation of its own: it is what makes the empty
     // card appear on a line that has no comment yet.
     if (composer) add(composer.path, composer.side, composer.end)
+    for (const marker of stopMarkers) add(marker.path, marker.side, marker.line)
+    // Each stop's card has its own height: a new stop on the same line remeasures.
+    const stopHeights = new Map<string, string>()
+    for (const marker of stopMarkers)
+      stopHeights.set(
+        marker.path,
+        `${stopHeights.get(marker.path) ?? ''} s${marker.index}${marker.first ? 'f' : ''}`,
+      )
 
     // What else sets a card's height: its replies, and an open reply field.
     const threadHeights = new Map<string, string>()
@@ -358,6 +389,8 @@ export function useReviewDiff({
         threadHeights.set(comment.path, `${threadHeights.get(comment.path) ?? ''} ${height}`)
       }
     }
+    for (const [path, height] of stopHeights)
+      threadHeights.set(path, `${threadHeights.get(path) ?? ''}${height}`)
 
     const fingerprints = new Map<string, string>()
     for (const [path, list] of byPath) {
@@ -370,7 +403,7 @@ export function useReviewDiff({
       fingerprints.set(path, list.map((a) => `${a.side[0]}${a.lineNumber}`).join(','))
     }
     return { byPath, fingerprints, threadHeights }
-  }, [threads, composer, replying])
+  }, [threads, composer, replying, stopMarkers])
 
   // Hydration mutates FileDiffMetadata in place, including its line arrays and
   // hunk offsets. Search retains a separate snapshot of the initial patch.
@@ -520,6 +553,14 @@ export function useReviewDiff({
         : canRevealLine(comment.path, comment.side, comment.end),
     [allItems, canRevealLine],
   )
+  /** Scrolls to a walkthrough stop's first hunk, unfolding its file. */
+  const revealHunk = useStableCallback((path: string, side: DiffSide, line: number) => {
+    if (!canRevealLine(path, side, line)) return
+    debugLog.record('navigate.stop', { path, side, line, scroll: scrollTopRef.current })
+    setSearchOpen(false)
+    setRevealedPath(path)
+    setCommentTarget({ path, side, start: line, end: line })
+  })
   /** Selects a line of the new side and scrolls to it, as a definition is shown. */
   const revealLine = useStableCallback((path: string, line: number) => {
     if (!canRevealLine(path, 'additions', line)) return
@@ -919,32 +960,41 @@ export function useReviewDiff({
       const key = threadKey(item.fileDiff.name, annotation.side, annotation.lineNumber)
       const thread = threads.get(key)
       const composing = composer?.key === key ? composer : null
-      if (!thread && !composing) return null
+      const marker = stopMarkers.find(
+        (entry) => threadKey(entry.path, entry.side, entry.line) === key,
+      )
+      const stop = marker && <WalkthroughStopCard marker={marker} onStep={onStopStep} />
+      if (!thread && !composing) return stop ?? null
       return (
-        <CommentThread
-          key={key}
-          comments={thread ?? []}
-          copied={copied}
-          onCopy={onCopy}
-          composing={composing}
-          currentRange={data?.range ?? ''}
-          saving={saving}
-          collapsed={collapsedComments}
-          onToggle={toggleComment}
-          drafts={draftsRef}
-          onSubmit={submitComment}
-          onCancel={closeComposer}
-          onEdit={editComment}
-          onDelete={deleteComment}
-          onResolve={resolveComment}
-          onRetry={save}
-          replying={replying}
-          onReplying={setReplying}
-          onReply={replyToComment}
-        />
+        <>
+          {stop}
+          <CommentThread
+            key={key}
+            comments={thread ?? []}
+            copied={copied}
+            onCopy={onCopy}
+            composing={composing}
+            currentRange={data?.range ?? ''}
+            saving={saving}
+            collapsed={collapsedComments}
+            onToggle={toggleComment}
+            drafts={draftsRef}
+            onSubmit={submitComment}
+            onCancel={closeComposer}
+            onEdit={editComment}
+            onDelete={deleteComment}
+            onResolve={resolveComment}
+            onRetry={save}
+            replying={replying}
+            onReplying={setReplying}
+            onReply={replyToComment}
+          />
+        </>
       )
     },
     [
+      stopMarkers,
+      onStopStep,
       threads,
       copied,
       onCopy,
@@ -1279,6 +1329,7 @@ export function useReviewDiff({
     canRevealComment,
     revealLine,
     canRevealLine,
+    revealHunk,
     navigate,
     commentSelection,
     openSearch,

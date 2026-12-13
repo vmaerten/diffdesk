@@ -141,3 +141,8 @@ Préfixe `walkthrough/`, en pile `gh stack` dans l'ordre ci-dessous ; ce plan ou
 - Variante **A**, l'onglet du panneau.
 - L'agent du changement d'abord (02 et 03) ; la génération dans l'app suit en 04, sans bloquer les deux premières.
 - Un walkthrough par branche, comme les commentaires. Quand la comparaison affichée diffère de celle du document (autre base, working tree ou `-w`), le panneau le dit et les hunks se retrouvent par empreinte ; un walkthrough par commit d'une pile reste reporté.
+
+## Décisions du 13 décembre
+
+- Essayée sur une vraie visite de 9 arrêts, la lecture dans le panneau était trop dense : tous les résumés et la prose de l'arrêt courant avaient le même poids, à 300 px du code. Le panneau devient un sommaire, une ligne par arrêt, et le texte de l'arrêt courant passe dans une carte au-dessus de son premier hunk, avec ‹ ›. C'est la variante A de [`walkthrough-reading-mockup.html`](./walkthrough-reading-mockup.html), proche de la D du 29 octobre.
+- Pas de barre d'accent sur le bord d'une carte : la pastille « Stop N of M » suffit.

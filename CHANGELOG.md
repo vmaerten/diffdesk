@@ -5,6 +5,7 @@
 ### ✨ Features
 
 - Let an agent write a walkthrough of its change for the reviewer: `diffdesk walkthrough guide` gives it the rules, `hunks` the IDs to cite, and `set` checks the tour against the comparison and saves it for the branch; `show` prints it and `clear` deletes it. A hunk that moves is found again by its content. ([#307](https://github.com/vmaerten/diffdesk/pull/307))
+- Read a walkthrough beside its code: the side panel's **Walkthrough** tab lists its stops, `n` and `p` step through them, and each stop's text shows in a **Stop N of M** card above its first hunk. The stops read are kept until the walkthrough is replaced. ([#309](https://github.com/vmaerten/diffdesk/pull/309))
 
 ### 🐛 Fixes
 
