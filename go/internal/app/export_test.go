@@ -17,8 +17,8 @@ func TestSharedExportGoldens(t *testing.T) {
 	}
 	var fixtures []struct {
 		Repo, Range, Text string
-		Comments              []ServedComment
-		Export                json.RawMessage
+		Comments          []ServedComment
+		Export            json.RawMessage
 	}
 	if err := json.Unmarshal(raw, &fixtures); err != nil {
 		t.Fatal(err)

@@ -82,7 +82,8 @@ func TestResolveFromTheTerminal(t *testing.T) {
 	}
 	if _, err := run("reply", "c0ffee", "--repo", repo); err == nil || !strings.Contains(err.Error(), "usage") {
 		t.Fatalf("reply without a message: %v", err)
-	}	// As from another worktree: it keeps its own comments.
+	}
+	// As from another worktree: it keeps its own comments.
 	if _, err := run("reply", "c0ffee", "deadbeef", "Done.", "--repo", repo); err == nil || !strings.Contains(err.Error(), "No comment deadbeef in ") || !strings.Contains(err.Error(), "--repo") {
 		t.Fatalf("a comment of another checkout: %v", err)
 	}
