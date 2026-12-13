@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 🐛 Fixes
+
+- The buttons at the foot of a sheet, such as **Refresh** and **Done** in the agent picker, no longer touch each other.
+
 ## 1.0.0
 
 ### ✨ Features
