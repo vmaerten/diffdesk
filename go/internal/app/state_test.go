@@ -49,7 +49,7 @@ func TestIndependentStoresSerializeTransactions(t *testing.T) {
 
 func TestFutureSchemaIsLeftUntouched(t *testing.T) {
 	s := stateFixture(t)
-	raw := []byte(`{"version":4,"viewed":{},"comments":[]}`)
+	raw := []byte(`{"version":5,"viewed":{},"comments":[]}`)
 	if err := os.WriteFile(s.path, raw, 0600); err != nil {
 		t.Fatal(err)
 	}

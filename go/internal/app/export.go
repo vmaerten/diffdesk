@@ -172,7 +172,7 @@ func writeComments(ctx context.Context, review *Review, store *Store, options Ex
 	selected := make([]Comment, 0, len(state.Comments))
 	for _, comment := range review.branchComments(state.Comments) {
 		// A comment on the whole review has no path: it belongs to every comparison.
-		if (paths[comment.Path] || comment.Path == "") && (options.All || comment.Status != statusResolved) {
+		if (paths[comment.Path] || comment.Path == "") && (options.All || comment.Status != statusResolved) && comment.Kind == "" {
 			selected = append(selected, comment)
 		}
 	}
