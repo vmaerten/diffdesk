@@ -42,6 +42,16 @@ export default {
     check('without Rex, Copy all stands alone', (await page.$('.agent-send')) === null)
     await page.click('[aria-label="Close comments"]')
 
+    fakeRex.list([])
+    const listed = page.waitForResponse((response) => /\/api\/agents(?:\?|$)/.test(response.url()))
+    await openPanel()
+    await listed
+    check(
+      'Rex without a Claude Code session leaves Copy all alone',
+      (await page.$('.agent-send')) === null && (await page.$('.agent-target')) === null,
+    )
+    await page.click('[aria-label="Close comments"]')
+
     const agent = (block: string, cwd: string, title: string): Agent => ({
       block,
       session: 'perso',

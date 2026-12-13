@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 🐛 Fixes
+
+- Send to agent only shows when Rex runs a Claude Code session: with Rex open for other work, such as an agent in the Claude desktop app, Copy all stays the main button. ([#368](https://github.com/vmaerten/diffdesk/pull/368))
+
 ## 1.0.0
 
 ### ✨ Features
