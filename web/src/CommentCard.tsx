@@ -227,7 +227,9 @@ export default function CommentCard({
           <summary className="icon-button" aria-label="Comment actions">
             <Icon name="more" />
           </summary>
-          <div className="comment-menu-items">
+          {/* WebKit does not focus a clicked button: the summary would blur with
+              no relatedTarget, closing the menu before the click lands. */}
+          <div className="comment-menu-items" onMouseDown={(event) => event.preventDefault()}>
             {onEdit && (
               <button
                 type="button"
