@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffdesk — skill pour l'agent</title>
+<style>
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+[hidden] { display: none !important; }
+[data-theme="light"] {
+  color-scheme: light;
+  --wallpaper: radial-gradient(at 15% 15%, #9ec5ff, transparent 50%), radial-gradient(at 85% 25%, #ffc3a0, transparent 50%), radial-gradient(at 50% 95%, #b8a6ff, transparent 55%), #dfe6f2;
+  --app-bg: #f8f8f6; --code-bg: #fff; --chrome-bg: #f1f1ef; --sidebar-bg: #ececea; --panel-bg: #f3f3f1; --raised: #fff;
+  --border: rgb(17 17 17 / .1); --wash: rgb(127 127 127 / .1); --wash-strong: rgb(127 127 127 / .2);
+  --text: #111; --text-2: rgb(17 17 17 / .78); --muted: rgb(17 17 17 / .56);
+  --selection: #cdeaff; --accent: #3d87f5; --accent-ink: #1559c4; --warn: #9a5306; --ok: rgb(31 122 68);
+  --add: rgb(31 122 68); --del: rgb(184 49 47);
+  --shadow: 0 30px 80px rgb(0 0 0 / .25), 0 0 0 .5px rgb(0 0 0 / .25);
+  --popover-bg: rgb(251 251 250 / .98); --sheet-bg: #f6f6f4; --control-bg: #fff; --control-border: rgb(0 0 0 / .18);
+  --page-text: rgb(17 17 17 / .8); --term-bg: #fbfbfa;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --wallpaper: radial-gradient(at 15% 15%, #1d3b73, transparent 50%), radial-gradient(at 85% 25%, #5a2d4f, transparent 50%), radial-gradient(at 50% 95%, #2b2366, transparent 55%), #0d1018;
+  --app-bg: #141414; --code-bg: #1c1c1c; --chrome-bg: #1e1e1e; --sidebar-bg: #232323; --panel-bg: #202020; --raised: #1e1e1e;
+  --border: rgb(230 230 230 / .1); --wash: rgb(127 127 127 / .14); --wash-strong: rgb(127 127 127 / .26);
+  --text: rgb(235 235 235); --text-2: rgb(230 230 230 / .8); --muted: rgb(230 230 230 / .52);
+  --selection: rgb(61 135 245 / .3); --accent: #3d87f5; --accent-ink: #8cb8ff; --warn: #eb9a3d; --ok: rgb(111 208 148);
+  --add: rgb(111 208 148); --del: rgb(238 126 126);
+  --shadow: 0 30px 80px rgb(0 0 0 / .55), 0 0 0 .5px rgb(255 255 255 / .18);
+  --popover-bg: rgb(40 40 40 / .98); --sheet-bg: #262626; --control-bg: rgb(255 255 255 / .1); --control-border: rgb(255 255 255 / .12);
+  --page-text: rgb(255 255 255 / .85); --term-bg: #121212;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 72px 16px 32px;
+  background: var(--wallpaper); font: 13px/1.4 var(--font-sans); color: var(--text);
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
+svg { width: 16px; height: 16px; flex: none; }
+p { margin: 0; }
+code { font: 600 11.5px var(--font-mono); padding: 1px 4px; border-radius: 4px; background: var(--wash); }
+kbd { font: 600 10.5px/1 var(--font-mono); padding: 2px 5px; border-radius: 4px; background: var(--wash-strong); color: var(--text-2); }
+
+.mock-controls {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 50; max-width: calc(100% - 32px); overflow-x: auto;
+  display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 12px; white-space: nowrap;
+  background: var(--popover-bg); border: 1px solid var(--border); box-shadow: 0 8px 24px rgb(0 0 0 / .2);
+  font: 600 12px var(--font-sans); color: var(--text-2);
+}
+.mock-controls > span { padding: 0 8px; color: var(--muted); }
+.mock-controls .sep { width: 1px; height: 16px; padding: 0; background: var(--border); margin: 0 4px; }
+.mock-controls button { height: 26px; padding: 0 10px; border-radius: 8px; }
+.mock-controls button:hover { background: var(--wash); }
+.mock-controls button[aria-pressed="true"] { background: var(--wash-strong); color: var(--text); }
+.caption { width: min(1100px, 100%); margin: 0; color: var(--page-text); font-size: 13px; line-height: 1.55; }
+.stage { width: min(1100px, 100%); position: relative; display: flex; flex-direction: column; align-items: center; }
+
+.btn { height: 24px; padding: 0 10px; border-radius: 7px; font: 500 12px var(--font-sans); background: var(--control-bg); color: var(--text); box-shadow: 0 0 0 .5px var(--control-border), 0 1px 1px rgb(0 0 0 / .06); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.btn.primary { background: var(--accent); color: #fff; box-shadow: none; }
+.btn kbd { background: var(--wash-strong); }
+.btn.primary kbd { background: rgb(255 255 255 / .2); color: inherit; }
+.link { color: var(--accent-ink); font-size: 12px; }
+.state { font: 600 11px var(--font-sans); padding: 2px 8px; border-radius: 999px; background: var(--wash); color: var(--muted); white-space: nowrap; }
+.state.ok { background: rgb(111 208 148 / .14); color: var(--ok); }
+.state.mine { background: rgb(235 154 61 / .14); color: var(--warn); }
+
+/* Settings window */
+.settings { width: 680px; height: 560px; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); background: var(--app-bg); display: flex; flex-direction: column; }
+.settings-toolbar { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 12px 8px; background: var(--chrome-bg); border-bottom: 1px solid var(--border); position: relative; }
+.settings-toolbar .lights { position: absolute; left: 14px; top: 14px; }
+.settings-toolbar h1 { margin: 0; font: 700 13px var(--font-sans); }
+.panes { display: flex; gap: 2px; }
+.panes span { display: grid; justify-items: center; gap: 3px; padding: 5px 9px; border-radius: 7px; font-size: 11px; color: var(--muted); }
+.panes span.on { background: var(--wash-strong); color: var(--text); }
+.panes span.on svg { color: var(--accent); }
+.settings-pane { flex: 1; overflow: hidden; padding: 20px; display: grid; align-content: start; gap: 10px; }
+.settings-heading { margin: 8px 0 0 2px; font: 700 12px var(--font-sans); color: var(--text-2); }
+.group { border: 1px solid var(--border); border-radius: 10px; background: var(--raised); }
+.field { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 12px; }
+.field + .field { border-top: 1px solid var(--border); }
+.field .label { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.field .label small { color: var(--muted); font-size: 11.5px; }
+.field .label small code { font-size: 10.5px; }
+.field.off { opacity: .5; }
+.select { width: 190px; height: 24px; border-radius: 6px; background: var(--control-bg); box-shadow: 0 0 0 .5px var(--control-border); display: flex; align-items: center; padding: 0 8px; font-size: 12.5px; justify-content: space-between; }
+.badge { font: 700 9.5px var(--font-sans); padding: 1px 5px; border-radius: 4px; background: var(--wash-strong); color: var(--muted); margin-left: 4px; vertical-align: 1px; }
+.note { margin: 0 2px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.preview { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--term-bg); border: 1px solid var(--border); font: 11px/1.5 var(--font-mono); color: var(--text-2); white-space: pre-wrap; max-height: 150px; overflow: hidden; }
+
+/* App window */
+.lights { display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .2); }
+.lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.window { position: relative; width: 100%; height: 600px; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); background: var(--app-bg); display: grid; grid-template-columns: 220px minmax(0, 1fr) auto; grid-template-rows: 40px minmax(0, 1fr); }
+.titlebar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: var(--chrome-bg); border-bottom: 1px solid var(--border); }
+.repo { font: 600 12px var(--font-mono); color: var(--text-2); }
+.repo span { color: var(--muted); }
+.compare { margin: 0 auto; display: flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 14px; background: rgb(127 127 127 / .08); border: 1px solid rgb(127 127 127 / .16); font: 600 12px var(--font-mono); color: var(--text-2); gap: 8px; }
+.compare i { font-style: normal; color: var(--muted); }
+.side { background: var(--sidebar-bg); border-right: 1px solid var(--border); padding: 10px 6px; }
+.row { display: flex; align-items: center; gap: 6px; height: 24px; border-radius: 6px; padding: 0 8px 0 calc(8px + var(--d, 0) * 14px); color: var(--text-2); font-size: 12.5px; }
+.row.sel { background: var(--selection); color: var(--text); }
+.row .name { flex: 1; }
+.row .st { font: 600 11px var(--font-mono); color: var(--warn); }
+.main { padding: 12px; overflow: hidden; display: grid; align-content: start; gap: 10px; }
+.card { background: var(--code-bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.card-head { display: flex; gap: 8px; height: 38px; align-items: center; padding: 0 14px; border-bottom: 1px solid var(--border); font: 600 12px var(--font-mono); }
+.card-head span { color: var(--muted); }
+.ln { display: grid; grid-template-columns: 44px 18px 1fr; font: 12px/20px var(--font-mono); color: var(--text-2); white-space: pre; }
+.ln i { font-style: normal; color: var(--muted); text-align: right; padding-right: 10px; }
+.ln b { font-weight: 400; color: var(--muted); }
+.ln.add { background: rgb(31 122 68 / .09); } .ln.add b { color: var(--add); }
+.ln.del { background: rgb(184 49 47 / .08); } .ln.del b { color: var(--del); }
+.panel { width: 320px; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--panel-bg); }
+.panel-tabs { display: flex; gap: 2px; padding: 8px; border-bottom: 1px solid var(--border); }
+.panel-tabs span { height: 26px; padding: 0 10px; border-radius: 7px; font-weight: 600; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.panel-tabs span.on { background: var(--wash-strong); color: var(--text); }
+.count { font: 700 10px/1 var(--font-mono); background: rgb(127 127 127 / .2); color: var(--text-2); border-radius: 999px; padding: 3px 5px; }
+.comments { flex: 1; padding: 10px; display: grid; align-content: start; gap: 8px; }
+.comment { border-radius: 10px; background: var(--code-bg); box-shadow: 0 0 0 1px var(--border); padding: 9px 11px; }
+.comment .where { font: 600 11px var(--font-mono); color: var(--muted); }
+.comment p { margin-top: 4px; font-size: 12.5px; line-height: 1.45; }
+.panel-foot { border-top: 1px solid var(--border); padding: 10px; display: grid; gap: 8px; }
+.panel-foot .buttons { display: flex; gap: 6px; justify-content: flex-end; }
+.nudge { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 6px 8px; border-radius: 8px; background: var(--wash); }
+.nudge b { color: var(--text-2); font-weight: 600; }
+.nudge .spacer { flex: 1; }
+.nudge .x { color: var(--muted); font-size: 13px; padding: 0 2px; }
+
+/* Menu bar (B) */
+.menubar { width: 100%; height: 26px; margin-bottom: 14px; border-radius: 8px; display: flex; align-items: center; gap: 18px; padding: 0 14px; background: rgb(30 30 30 / .55); backdrop-filter: blur(20px); color: #fff; font-size: 13px; position: relative; z-index: 20; }
+[data-theme="light"] .menubar { background: rgb(255 255 255 / .55); color: #111; }
+.menubar b { font-weight: 700; }
+.menubar .open { background: rgb(255 255 255 / .2); border-radius: 4px; padding: 1px 7px; margin: 0 -7px; }
+.menu { position: absolute; z-index: 10; min-width: 230px; padding: 5px; border-radius: 9px; background: var(--popover-bg); color: var(--text); box-shadow: 0 14px 40px rgb(0 0 0 / .35), 0 0 0 .5px var(--control-border); font-size: 13px; }
+.menu div { display: flex; align-items: center; gap: 8px; height: 22px; padding: 0 9px; border-radius: 5px; white-space: nowrap; }
+.menu div .r { margin-left: auto; color: var(--muted); }
+.menu div.hi { background: var(--accent); color: #fff; }
+.menu div.hi .r { color: #fff; }
+.menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 6px; }
+.menu .check { width: 12px; color: inherit; }
+
+/* Sheets (B, D) */
+.dim { position: absolute; inset: 40px 0 0; background: rgb(0 0 0 / .25); z-index: 4; display: flex; justify-content: center; align-items: flex-start; }
+.sheet { width: 460px; margin-top: 0; padding: 18px 20px 16px; border-radius: 0 0 12px 12px; background: var(--sheet-bg); box-shadow: 0 18px 50px rgb(0 0 0 / .4), 0 0 0 .5px var(--control-border); display: grid; gap: 12px; }
+.sheet h2 { margin: 0; font: 700 14px var(--font-sans); }
+.sheet p { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+.sheet .foot { display: flex; gap: 8px; justify-content: flex-end; }
+.checks { display: grid; gap: 6px; }
+.checks label { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.checks small { color: var(--muted); font: 11px var(--font-mono); }
+.box { width: 14px; height: 14px; border-radius: 4px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 10px; }
+
+/* Skill view */
+.skill { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.pane { border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); background: var(--term-bg); display: flex; flex-direction: column; min-height: 600px; }
+.pane-head { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px; background: var(--chrome-bg); border-bottom: 1px solid var(--border); font: 600 11.5px var(--font-mono); color: var(--muted); }
+.md { margin: 0; padding: 14px 16px; font: 11.5px/1.55 var(--font-mono); color: var(--text-2); white-space: pre-wrap; }
+.md .h { color: var(--text); font-weight: 700; }
+.md .fm { color: var(--muted); }
+.term { padding: 14px 16px; font: 12px/1.6 var(--font-mono); color: var(--text-2); display: grid; gap: 10px; align-content: start; }
+.term .you { color: var(--text); }
+.term .you::before { content: '> '; color: var(--muted); }
+.term .tool { color: var(--text); }
+.term .tool::before { content: '⏺ '; color: var(--ok); }
+.term .out { color: var(--muted); padding-left: 16px; white-space: pre-wrap; }
+.term .say { color: var(--text-2); padding-left: 16px; }
+.term .say::before { content: '⏺ '; margin-left: -16px; color: var(--text); }
+
+.notes { width: min(1100px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.notes div { padding: 12px 14px; border-radius: 10px; background: var(--popover-bg); border: 1px solid var(--border); color: var(--text-2); font-size: 12.5px; line-height: 1.55; }
+.notes b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="mock-controls" role="toolbar">
+  <span>Variante</span>
+  <button data-v="A">A · Settings</button>
+  <button data-v="B">B · Menu Help</button>
+  <button data-v="C">C · A + rappel</button>
+  <button data-v="D">D · Premier lancement</button>
+  <button data-v="S">Le skill</button>
+  <i class="sep"></i>
+  <span>État</span>
+  <button data-s="none">Pas installé</button>
+  <button data-s="done">Installé</button>
+  <i class="sep"></i>
+  <button data-theme-btn="dark">Sombre</button>
+  <button data-theme-btn="light">Clair</button>
+</div>
+<p class="caption" id="caption"></p>
+<div class="stage" id="stage"></div>
+<div class="notes" id="notes"></div>
+
+<script>
+const ICON = {
+  appearance: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>',
+  code: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m5.5 4.5-3.5 3.5 3.5 3.5M10.5 4.5l3.5 3.5-3.5 3.5"/></svg>',
+  window: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg>',
+  github: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5" cy="4" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="11" cy="6" r="1.5"/><path d="M5 5.5v5M11 7.5c0 2.5-6 1.5-6 3"/></svg>',
+  intelligence: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v2M8 12v2M2 8h2M12 8h2"/><circle cx="8" cy="8" r="3"/></svg>',
+  agent: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5l1.4 3.6 3.6 1.4-3.6 1.4L8 12.5 6.6 8.9 3 7.5l3.6-1.4z"/></svg>',
+  about: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M8 7v4M8 5v.01"/></svg>',
+}
+const SKILL = `<span class="fm">---
+name: diffdesk
+description: Open the current branch in Diffdesk, the user's review app, and work through the review comments they left there. Use when the user mentions Diffdesk, asks to see or review the change, says they left review comments, asks you to fetch, address or answer them, or asks for a walkthrough of the change.
+---
+
+&lt;!-- Installed by Diffdesk, which rewrites this file when it updates. Remove it from Settings → Agent. --&gt;</span>
+
+<span class="h"># Diffdesk</span>
+
+Diffdesk shows a branch the way its pull request will look, before it is opened. The user reviews it there and leaves comments on lines; you read and answer them from the terminal.
+
+<span class="h">## Open the review</span>
+
+Run \`diffdesk\` in the checkout you worked in. It opens the branch, uncommitted work included, in the Diffdesk window and returns at once: tell the user it is open, do not wait. \`diffdesk &lt;branch&gt;\` opens another branch, \`--base &lt;ref&gt;\` picks the base.
+
+<span class="h">## Work through the comments</span>
+
+1. Run \`diffdesk comments\`: each open comment with its ID, \`path:lines\`, its text, and the lines that changed since it was written.
+2. Address each one. If one is unclear or you disagree, say so instead of changing the code.
+3. Answer in the user's thread: \`diffdesk comments reply &lt;id&gt;… "&lt;answer&gt;"\`, adding \`--resolve\` when it is done. Never resolve a comment you did not address.
+4. Run \`diffdesk comments\` again, until it lists none.
+
+<span class="h">## Write a walkthrough</span>
+
+When asked for a walkthrough or a tour of the change, run \`diffdesk walkthrough guide\` and follow it.
+
+\`diffdesk --help\` lists every option.`
+
+const AGENTS = [
+  { name: 'Claude Code', path: '~/.claude/skills/diffdesk', call: '/diffdesk' },
+  { name: 'Codex', path: '~/.codex/skills/diffdesk', call: '$diffdesk' },
+]
+
+const settings = (s) => {
+  const panes = ['appearance', 'code', 'window', 'github', 'intelligence', 'agent', 'about']
+    .map((p) => `<span class="${p === 'agent' ? 'on' : ''}">${ICON[p]}${p === 'github' ? 'GitHub' : p[0].toUpperCase() + p.slice(1)}</span>`).join('')
+  const rows = AGENTS.map((a, i) => {
+    const installed = s === 'done' && i === 0
+    return `<div class="field"><span class="label"><span>${a.name}</span><small>${installed ? `<code>${a.path}</code> · ask “open this in Diffdesk” or type <code>${a.call}</code>` : `Writes <code>${a.path}</code>`}</small></span>${installed ? '<span class="state ok">Installed</span><span class="btn">Remove</span>' : '<span class="btn">Install</span>'}</div>`
+  }).join('') + '<div class="field off"><span class="label"><span>OpenCode</span><small>Not found</small></span><span class="btn">Install</span></div>'
+  return `<div class="settings"><div class="settings-toolbar"><div class="lights"><i></i><i></i><i></i></div><h1>Agent</h1><div class="panes">${panes}</div></div>
+  <div class="settings-pane">
+    <div class="group"><div class="field"><span class="label"><span>Agent <span class="badge">BETA</span></span><small>Generate Walkthrough… and Ask send the code to Claude Code, found through your login shell and signed in as you.</small></span><span class="select">Claude Code <span>⌃</span></span></div></div>
+    <div class="settings-heading">Skill</div>
+    <div class="group">${rows}</div>
+    <p class="note">The skill teaches your agent to open the branch in Diffdesk and to work through your comments with <code>diffdesk comments</code>. Diffdesk keeps it up to date and leaves a file you edited alone. <span class="link">Show SKILL.md</span></p>
+  </div></div>`
+}
+
+const app = ({ panel = '', overlay = '' } = {}) => `<div class="window" style="${panel ? '' : 'grid-template-columns: 220px minmax(0,1fr)'}">
+  <div class="titlebar"><div class="lights"><i></i><i></i><i></i></div><span class="repo">diffdesk <span>/ feature/cache</span></span><div class="compare">main <i>→</i> feature/cache</div><span style="width:60px"></span></div>
+  <aside class="side"><div class="row" style="--d:0"><span class="name">src/core</span></div><div class="row sel" style="--d:1"><span class="name">cache.ts</span><span class="st">M</span></div><div class="row" style="--d:1"><span class="name">loader.ts</span><span class="st">M</span></div></aside>
+  <main class="main"><div class="card"><div class="card-head"><span>src/core/</span>cache.ts</div>
+    <div class="ln"><i>22</i><b> </b>export function cached(key: string) {</div>
+    <div class="ln del"><i>23</i><b>−</b>  return store.get(key)</div>
+    <div class="ln add"><i>24</i><b>+</b>  const entry = store.get(key)</div>
+    <div class="ln add"><i>25</i><b>+</b>  if (entry &amp;&amp; Date.now() - entry.at &lt; 30_000) return entry.value</div>
+    <div class="ln add"><i>26</i><b>+</b>  return undefined</div>
+    <div class="ln"><i>27</i><b> </b>}</div></div></main>
+  ${panel}${overlay}</div>`
+
+const commentsPanel = (nudge) => `<aside class="panel"><div class="panel-tabs"><span class="on">Comments <span class="count">2</span></span><span>Walkthrough</span></div>
+  <div class="comments"><div class="comment"><div class="where">src/core/cache.ts:24–25</div><p>Extract this cache policy.</p></div><div class="comment"><div class="where">src/core/cache.ts:25</div><p>Name the timeout.</p></div></div>
+  <div class="panel-foot">${nudge ? '<div class="nudge"><span><b>Claude Code</b> can fetch these itself</span><span class="spacer"></span><span class="link">Install skill</span><span class="x">✕</span></div>' : ''}<div class="buttons"><span class="btn primary">Copy all <kbd>⇧⌘C</kbd></span></div></div></aside>`
+
+const V = {
+  A: {
+    caption: "A · Dans Settings → Agent, sous le choix de l'agent : une section Skill avec une ligne par agent trouvé, son chemin, son état et Install ou Remove. ⌘K « Install Agent Skill… » ouvre ce pane. Une fois installé, la ligne dit comment l'appeler.",
+    render: (s) => settings(s),
+    notes: ['<b>Pour.</b> Tout ce qui touche à l\'agent au même endroit ; on voit ce qui est installé, où, et on peut le retirer. Rien ne s\'impose à qui n\'en veut pas.', '<b>Contre.</b> Il faut penser à aller dans les réglages : sans ⌘K ou le guide, on ne le découvre pas.'],
+  },
+  B: {
+    caption: "B · Comme codiff : Help ▸ Install Agent Skill ▸ Claude Code ou Codex. Un sheet confirme où il est écrit et comment l'appeler. Une coche marque les agents qui l'ont.",
+    render: (s) => `<div class="menubar"><b></b><b>Diffdesk</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="open">Help</span>
+      ${s === 'none' ? `<div class="menu" style="left:300px;top:24px"><div>Diffdesk Guide</div><div>Keyboard Shortcuts</div><hr><div class="hi">Install Agent Skill<span class="r">▸</span></div><hr><div>Release Notes</div><div>Report an Issue…</div></div>
+      <div class="menu" style="left:532px;top:73px;min-width:160px"><div><span class="check"></span>Claude Code</div><div><span class="check"></span>Codex</div></div>` : ''}</div>
+      ${app({ overlay: s === 'done' ? `<div class="dim"><div class="sheet"><h2>Skill installed for Claude Code</h2><p>Written to <code>~/.claude/skills/diffdesk/SKILL.md</code>. Ask Claude Code to “open this in Diffdesk” or “go through my review”, or type <code>/diffdesk</code>. Diffdesk keeps it up to date.</p><div class="foot"><span class="btn">Show in Finder</span><span class="btn primary">Done</span></div></div></div>` : '' })}`,
+    notes: ['<b>Pour.</b> Rien à ajouter aux réglages ; c\'est là que codiff l\'a mis, et ses utilisateurs l\'y chercheront.', '<b>Contre.</b> Un menu Help qui installe, c\'est inattendu ; rien ne montre ce qui est installé, ni comment le retirer.'],
+  },
+  C: {
+    caption: "C · A, plus un rappel là où on en a besoin : tant qu'il y a des commentaires et aucun skill, une ligne discrète au pied du panneau Comments. Install skill l'installe pour l'agent choisi ; ✕ la cache pour de bon.",
+    render: (s) => app({ panel: commentsPanel(s === 'none') }),
+    notes: ['<b>Pour.</b> On le découvre au moment exact où il sert : on a des commentaires et on s\'apprête à les copier.', '<b>Contre.</b> Une ligne de plus dans un pied de panneau déjà occupé (Copy all, Send to agent) ; une incitation, même discrète.'],
+  },
+  D: {
+    caption: "D · Une seule fois, au premier lancement où Diffdesk trouve un agent : un sheet propose le skill, les agents trouvés cochés. Not now ne le remontre plus ; Settings → Agent reste là pour plus tard.",
+    render: (s) => app({ overlay: s === 'none' ? `<div class="dim"><div class="sheet"><h2>Teach your agent Diffdesk</h2><p>With the Diffdesk skill, your agent opens its branch here when you ask, and works through your comments with <code>diffdesk comments</code>, without Copy all.</p><div class="checks"><label><span class="box">✓</span>Claude Code <small>~/.claude/skills/diffdesk</small></label><label><span class="box">✓</span>Codex <small>~/.codex/skills/diffdesk</small></label></div><div class="foot"><span class="btn">Show SKILL.md</span><span style="flex:1"></span><span class="btn">Not now</span><span class="btn primary">Install</span></div></div></div>` : '' }),
+    notes: ['<b>Pour.</b> Impossible à manquer, et un clic pour tous les agents trouvés.', '<b>Contre.</b> Une interruption au démarrage, avant même la première review ; on décide sans avoir vu à quoi ça sert.'],
+  },
+  S: {
+    caption: "Le skill, le même pour Claude Code et Codex, et ce qu'il donne dans une session : « montre-moi » ouvre la review, /diffdesk comments traite les commentaires et répond dans chaque fil.",
+    render: () => `<div class="skill"><div class="pane"><div class="pane-head">~/.claude/skills/diffdesk/SKILL.md</div><pre class="md">${SKILL}</pre></div>
+      <div class="pane"><div class="pane-head">claude · feature/cache</div><div class="term">
+        <div class="you">montre-moi ça dans diffdesk</div>
+        <div class="tool">Bash(diffdesk)</div>
+        <div class="say">C'est ouvert dans Diffdesk : feature/cache contre main, travail non commité compris.</div>
+        <div class="you">/diffdesk comments</div>
+        <div class="tool">Bash(diffdesk comments)</div>
+        <div class="out">2 comments on main..feature/cache
+
+3f2a1c0d src/core/cache.ts:24-25
+Extract this cache policy.
+
+9b07de41 src/core/cache.ts:25
+Name the timeout.
+
+Answer each comment here as usual, then post the same answer: diffdesk comments reply &lt;id&gt; "&lt;answer&gt;", with --resolve once it is done.</div>
+        <div class="tool">Update(src/core/cache.ts)</div>
+        <div class="tool">Write(src/core/cache-policy.ts)</div>
+        <div class="tool">Bash(diffdesk comments reply 3f2a 9b07 "Moved into cache-policy.ts as CACHE_TTL_MS." --resolve)</div>
+        <div class="out">ok, 0 open left</div>
+        <div class="say">Les deux commentaires sont traités et résolus : la politique est dans <code>cache-policy.ts</code>, le délai s'appelle <code>CACHE_TTL_MS</code>.</div>
+      </div></div></div>`,
+    notes: ['<b>Ce que le skill ne fait pas.</b> Il n\'attend pas la review : il ouvre la fenêtre et rend la main. Il ne résout pas un commentaire qu\'il n\'a pas traité, et dit pourquoi s\'il n\'est pas d\'accord.', '<b>Toujours à jour.</b> Le détail reste dans <code>diffdesk --help</code> et <code>diffdesk walkthrough guide</code>, qui suivent la version ; Diffdesk réécrit le fichier marqué à chaque mise à jour.'],
+  },
+}
+
+const params = new URLSearchParams(location.hash.slice(1))
+let variant = params.get('v') || 'A', step = params.get('s') || 'none', theme = params.get('t') || 'dark'
+function render() {
+  const v = V[variant]
+  document.documentElement.dataset.theme = theme
+  document.getElementById('caption').textContent = v.caption
+  document.getElementById('stage').innerHTML = v.render(step)
+  document.getElementById('notes').innerHTML = v.notes.map((n) => `<div>${n}</div>`).join('')
+  document.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === variant))
+  document.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === step))
+  document.querySelectorAll('[data-theme-btn]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeBtn === theme))
+  location.hash = `v=${variant}&s=${step}&t=${theme}`
+}
+document.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { variant = b.dataset.v; render() }))
+document.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { step = b.dataset.s; render() }))
+document.querySelectorAll('[data-theme-btn]').forEach((b) => b.addEventListener('click', () => { theme = b.dataset.themeBtn; render() }))
+render()
+</script>
+</body>
+</html>
