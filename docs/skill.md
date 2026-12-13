@@ -1,6 +1,6 @@
 # Apprendre Diffdesk à l'agent
 
-Statut : plan proposé le 13 décembre 2026, variante à choisir. Maquettes : [`skill-mockup.html`](./skill-mockup.html), variantes A à D, plus le skill lui-même. Issue : [#204](https://github.com/vmaerten/diffdesk/issues/204).
+Statut : variantes A et D retenues le 13 décembre 2026. Maquettes : [`skill-mockup.html`](./skill-mockup.html), variantes A à D, plus le skill lui-même. Issue : [#204](https://github.com/vmaerten/diffdesk/issues/204).
 
 ## Objectif
 
@@ -46,14 +46,16 @@ Aujourd'hui, l'agent ne connaît Diffdesk que par le texte qu'on lui colle : Cop
 
 ### Où l'installer
 
-- **A · Settings → Agent** *(recommandée)*. Sous le choix de l'agent, une section **Skill** : une ligne par agent, avec le chemin, l'état (Not installed, Installed, Edited by you) et Install ou Remove. ⌘K **Install Agent Skill…** ouvre ce pane. Tout ce qui touche à l'agent est au même endroit.
+- **A · Settings → Agent** *(retenue)*. Sous le choix de l'agent, une section **Skill** : une ligne par agent, avec le chemin, l'état (Not installed, Installed, Edited by you) et Install ou Remove. ⌘K **Install Agent Skill…** ouvre ce pane. Tout ce qui touche à l'agent est au même endroit.
 - **B · Menu Help**, comme codiff : **Install Agent Skill ▸ Claude Code / Codex**, puis un sheet qui dit où il est et comment l'appeler. Rien à ajouter aux réglages, mais rien ne montre ce qui est installé ni comment le retirer.
 - **C · A, plus un rappel dans le panneau Comments** : sous Copy all, une ligne discrète « Claude Code can fetch these itself · Install skill », tant que des commentaires existent et qu'aucun skill n'est installé, avec ✕ pour ne plus la voir. Là où on en a besoin, au prix d'une ligne de plus.
-- **D · Un sheet au premier lancement** qui trouve un agent : « Teach Claude Code to use Diffdesk », le skill en aperçu, Install et Not now. Impossible à manquer, mais c'est une interruption au démarrage, une seule fois.
+- **D · Un sheet au premier lancement** qui trouve un agent *(retenue, avec A)* : « Teach your agent Diffdesk », les agents trouvés cochés, Install et Not now. Impossible à manquer, mais c'est une interruption au démarrage, une seule fois.
+
+A et D ensemble : le sheet le propose une fois, au premier lancement où Diffdesk trouve un agent sans skill ; Install ou Not now, il ne revient plus (`skillOffered` dans les réglages). Settings → Agent reste le seul endroit pour l'installer plus tard, le voir ou le retirer.
 
 ## Questions ouvertes
 
-- **Codex et son sandbox.** En `workspace-write`, `.git` peut être en lecture seule : `diffdesk comments reply` écrit `.git/ghl/state.json`, et ouvrir la fenêtre passe par une socket du dossier temporaire de l'utilisateur. À essayer avec le vrai Codex avant 02 ; au pire le skill dit à Codex de demander l'autorisation.
+- **Codex et son sandbox.** Vérifié avec `codex exec --sandbox workspace-write` : `diffdesk comments reply` échoue, `.git/ghl/state.json.lock: operation not permitted`. Ouvrir la fenêtre passe par une socket du dossier temporaire, sans doute refusée aussi. Le skill dit donc de relancer une commande refusée par le sandbox avec l'autorisation de l'utilisateur, hors sandbox.
 - **Les autres agents** (OpenCode, Pi, Antigravity) : plus tard, même fichier, autre dossier.
 - **Une commande `diffdesk skill install|remove`** pour les dotfiles et les scripts : utile mais pas nécessaire ; à ajouter si quelqu'un la demande.
 - **`diffdesk comments check`** (#204) n'existe pas : le skill relit `diffdesk comments` jusqu'à ce qu'il soit vide.
@@ -103,6 +105,8 @@ Run `diffdesk` in the checkout you worked in. It opens the branch, uncommitted w
 ## Write a walkthrough
 
 When asked for a walkthrough or a tour of the change, run `diffdesk walkthrough guide` and follow it.
+
+These commands write under `.git` and talk to the Diffdesk app: when a sandbox refuses one (`operation not permitted`), run it again outside the sandbox, with the user's approval.
 
 `diffdesk --help` lists every option.
 ```
