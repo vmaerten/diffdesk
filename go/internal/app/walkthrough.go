@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -29,10 +30,17 @@ type WalkthroughPart struct {
 	Stops []WalkthroughStop `json:"stops"`
 }
 type WalkthroughStop struct {
-	Title   string   `json:"title"`
-	Summary string   `json:"summary"`
-	Prose   string   `json:"prose,omitempty"`
-	Hunks   []string `json:"hunks"`
+	Title   string            `json:"title"`
+	Summary string            `json:"summary"`
+	Prose   string            `json:"prose,omitempty"`
+	Hunks   []string          `json:"hunks"`
+	Notes   []WalkthroughNote `json:"notes,omitempty"`
+}
+
+// WalkthroughNote explains one of a stop's hunks, shown beside that hunk.
+type WalkthroughNote struct {
+	Hunk string `json:"hunk"`
+	Body string `json:"body"`
 }
 
 // WalkthroughAside groups hunks outside the tour: lockfiles, generated code,
@@ -173,6 +181,19 @@ func (w Walkthrough) validate(hunks []hunk) []string {
 			}
 			if len(stop.Hunks) == 0 || len(stop.Hunks) > maxHunksPerStop {
 				add("%s: %d hunks given, 1 to %d allowed", where, len(stop.Hunks), maxHunksPerStop)
+			}
+			noted := map[string]bool{}
+			for k, note := range stop.Notes {
+				where := fmt.Sprintf("%s.notes[%d]", where, k)
+				switch {
+				case strings.TrimSpace(note.Body) == "":
+					add("%s: body is required", where)
+				case !slices.Contains(stop.Hunks, note.Hunk):
+					add("%s: hunk %q is not one of this stop's hunks", where, note.Hunk)
+				case noted[note.Hunk]:
+					add("%s: hunk %q already has a note", where, note.Hunk)
+				}
+				noted[note.Hunk] = true
 			}
 		}
 	}
@@ -388,8 +409,9 @@ type ServedAside struct {
 
 // ServedHunk is a cited hunk: At is where it is now, nil once it is gone.
 type ServedHunk struct {
-	ID string     `json:"id"`
-	At *HunkPlace `json:"at"`
+	ID   string     `json:"id"`
+	At   *HunkPlace `json:"at"`
+	Note string     `json:"note,omitempty"`
 }
 type HunkPlace struct {
 	ID   string `json:"id"`
@@ -428,7 +450,13 @@ func (r *Review) walkthrough() (*ServedWalkthrough, error) {
 	for _, chapter := range w.Chapters {
 		part := ServedPart{Title: chapter.Title, Stops: []ServedStop{}}
 		for _, stop := range chapter.Stops {
-			part.Stops = append(part.Stops, ServedStop{Title: stop.Title, Summary: stop.Summary, Prose: stop.Prose, Hunks: place(stop.Hunks)})
+			hunks := place(stop.Hunks)
+			for _, note := range stop.Notes {
+				if i := slices.Index(stop.Hunks, note.Hunk); i >= 0 {
+					hunks[i].Note = note.Body
+				}
+			}
+			part.Stops = append(part.Stops, ServedStop{Title: stop.Title, Summary: stop.Summary, Prose: stop.Prose, Hunks: hunks})
 		}
 		served.Chapters = append(served.Chapters, part)
 	}

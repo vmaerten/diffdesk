@@ -24,7 +24,7 @@ function HunkRef({ hunk }: { hunk: ServedHunk }) {
   const id = hunk.at?.id ?? hunk.id
   const name = id.slice(id.lastIndexOf('/') + 1)
   return hunk.at ? (
-    <span className="walkthrough-ref" title={id}>
+    <span className="walkthrough-ref" title={hunk.note ? `${id}: ${hunk.note}` : id}>
       {name}
     </span>
   ) : (
@@ -51,6 +51,11 @@ export function WalkthroughStopCard({
       <div className="walkthrough-marker">
         <span className="walkthrough-marker-label">{label}</span>
         <span className="walkthrough-marker-title">{marker.stop.title.replaceAll('`', '')}</span>
+        {marker.hunk.note && (
+          <span className="walkthrough-note-text">
+            <Prose text={marker.hunk.note} />
+          </span>
+        )}
       </div>
     )
   return (
@@ -88,6 +93,11 @@ export function WalkthroughStopCard({
       {marker.stop.prose && (
         <p className="walkthrough-prose">
           <Prose text={marker.stop.prose} />
+        </p>
+      )}
+      {marker.hunk.note && (
+        <p className="walkthrough-hunk-note">
+          <Prose text={marker.hunk.note} />
         </p>
       )}
       {marker.stop.hunks.length > 1 && (

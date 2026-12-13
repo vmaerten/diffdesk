@@ -2308,6 +2308,17 @@ button.stack-branch:focus-visible::after {
   font-size: 12.5px;
   line-height: 1.6;
 }
+/* A hunk's own note: in the card for the first hunk, after the label for the others. */
+.walkthrough-card .walkthrough-hunk-note {
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-style: italic;
+}
+.walkthrough-note-text {
+  min-width: 0;
+  color: var(--text-dim);
+  font-weight: 400;
+}
 .symbol-panel-body {
   flex: 1;
   min-height: 0;

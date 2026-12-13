@@ -231,6 +231,7 @@ export default function App({
         side: hunk.at.side,
         line: hunk.at.line,
         stop,
+        hunk,
         chapter: chapter?.title ?? '',
         index: stopIndex,
         total: stops.length,
