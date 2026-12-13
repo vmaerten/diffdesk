@@ -60,6 +60,10 @@ func TestWalkthroughValidation(t *testing.T) {
 		{"note on another stop's hunk", strings.Replace(valid, `"hunks":["a.go#1","b.go#1"]`, `"hunks":["a.go#1","b.go#1"],"notes":[{"hunk":"a.go#2","body":"b"}]`, 1), `notes[0]: hunk "a.go#2" is not one of this stop's hunks`},
 		{"two notes on a hunk", strings.Replace(valid, `"hunks":["a.go#1","b.go#1"]`, `"hunks":["a.go#1","b.go#1"],"notes":[{"hunk":"a.go#1","body":"b"},{"hunk":"a.go#1","body":"c"}]`, 1), `notes[1]: hunk "a.go#1" already has a note`},
 		{"long chapter title", strings.Replace(valid, `"title":"C"`, `"title":"Interface utilisateur"`, 1), `title "Interface utilisateur" has 21 characters, 16 at most`},
+		{"risk and facts", strings.Replace(valid, `"title":"T"`, `"title":"T","risk":"high","facts":["Adds a migration"]`, 1), ""},
+		{"unknown risk", strings.Replace(valid, `"title":"T"`, `"title":"T","risk":"severe"`, 1), `risk "severe" must be one of low, medium, high, critical`},
+		{"too many facts", strings.Replace(valid, `"title":"T"`, `"title":"T","facts":["a","b","c","d","e","f"]`, 1), "facts: 6 given, 5 at most"},
+		{"long fact", strings.Replace(valid, `"title":"T"`, `"title":"T","facts":["`+strings.Repeat("x", maxFact+1)+`"]`, 1), "facts[0] has 81 characters, 80 at most"},
 		{"accented chapter title", strings.Replace(valid, `"title":"C"`, `"title":"Sécurité réseau"`, 1), ""},
 	} {
 		w, err := decodeWalkthrough(strings.NewReader(test.document))
@@ -152,7 +156,7 @@ func TestServedWalkthrough(t *testing.T) {
 	gitFixture(t, path, "commit", "-qm", "base")
 	gitFixture(t, path, "checkout", "-qb", "feature")
 	writeFixture(t, path, "a.txt", "one\nthree\nfour\n")
-	document := `{"version":1,"title":"T","chapters":[{"title":"C","stops":[{"title":"S","summary":"s","hunks":["a.txt#1"]}]}]}`
+	document := `{"version":1,"title":"T","risk":"low","facts":["Drops a line"],"chapters":[{"title":"C","stops":[{"title":"S","summary":"s","hunks":["a.txt#1"]}]}]}`
 	if err := SetWalkthrough(ctx, path, Selection{Base: "main"}, strings.NewReader(document), &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
 	}
@@ -175,6 +179,9 @@ func TestServedWalkthrough(t *testing.T) {
 	// The hunk opens on context; its first row is the new side's line 1.
 	if at := w.Chapters[0].Stops[0].Hunks[0].At; at == nil || *at != (HunkPlace{ID: "a.txt#1", Path: "a.txt", Side: "additions", Line: 1}) || w.Elsewhere {
 		t.Fatalf("served: %+v elsewhere=%v", at, w.Elsewhere)
+	}
+	if w.Risk != "low" || len(w.Facts) != 1 || w.Facts[0] != "Drops a line" {
+		t.Errorf("risk and facts: %q %q", w.Risk, w.Facts)
 	}
 	if !served(Selection{Base: "main", Committed: true}).Elsewhere {
 		t.Error("a walkthrough of the working tree reads as written for the committed diff")

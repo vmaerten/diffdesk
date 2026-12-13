@@ -303,6 +303,10 @@ export interface WalkthroughStop {
 export interface ServedWalkthrough {
   title: string
   focus: string
+  /** What a mistake would break; empty when the agent gave none. */
+  risk: '' | 'low' | 'medium' | 'high' | 'critical'
+  /** What a reviewer wants before reading: "Adds a database migration". */
+  facts: string[]
   author: string
   createdAt: string
   range: string

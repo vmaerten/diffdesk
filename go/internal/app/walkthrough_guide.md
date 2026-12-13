@@ -11,6 +11,8 @@ A walkthrough tells a reviewer where to start and in which order to read a chang
   "version": 1,
   "title": "What the change does, in a few words",
   "focus": "One sentence: what a reviewer should check first.",
+  "risk": "medium",
+  "facts": ["Adds a database migration", "Changes the public `Client` API"],
   "chapters": [
     {
       "title": "Model",
@@ -37,4 +39,6 @@ Rules:
 - `notes` is optional: one short sentence for a hunk of the stop whose part the prose does not make obvious. Most stops need none; never one per hunk by habit.
 - Each hunk appears once at most. Put lockfiles, generated code, renames and mechanical edits in `support`; hunks cited nowhere are listed there anyway.
 - Do not repeat paths, line numbers or code: Diffdesk shows them. Inline code goes between backticks; no other formatting.
+- `risk` is optional: `low`, `medium`, `high` or `critical`, for what a mistake in this change would break, not for its size. A typo fix is low; a payment, authentication or data migration path is high or critical.
+- `facts` is optional: up to 5 short sentences, 80 characters at most, that a reviewer wants before reading, such as "Adds a database migration", "Changes a public API", "Touches authentication", "Adds a dependency", "Adds a setting". State only what the diff shows.
 - Describe what the diff does. Do not invent risks, tests or intentions it does not show.

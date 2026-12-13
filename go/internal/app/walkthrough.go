@@ -19,9 +19,13 @@ import (
 // Walkthrough is the tour an agent writes: chapters of stops, each naming the
 // hunks it covers. Paths, statistics and code come from the diff, not from it.
 type Walkthrough struct {
-	Version  int                `json:"version"`
-	Title    string             `json:"title"`
-	Focus    string             `json:"focus,omitempty"`
+	Version int    `json:"version"`
+	Title   string `json:"title"`
+	Focus   string `json:"focus,omitempty"`
+	// Risk is low, medium, high or critical: what a mistake here would break.
+	Risk string `json:"risk,omitempty"`
+	// Facts are what a reviewer wants before reading, such as "Adds a database migration".
+	Facts    []string           `json:"facts,omitempty"`
 	Chapters []WalkthroughPart  `json:"chapters"`
 	Support  []WalkthroughAside `json:"support,omitempty"`
 }
@@ -57,8 +61,12 @@ const (
 	maxHunksPerStop = 14
 	// Chapter titles sit in a narrow table of contents: one or two words.
 	maxChapterTitle = 16
+	maxFacts        = 5
+	maxFact         = 80
 	maxWalkthrough  = 1024 * 1024
 )
+
+var risks = []string{"low", "medium", "high", "critical"}
 
 // hunk is one "@@" block of a file's patch. Its ID, <path>#<n>, counts from 1
 // in the file's patch, as the page's parsePatchFiles does.
@@ -154,6 +162,19 @@ func (w Walkthrough) validate(hunks []hunk) []string {
 	}
 	if strings.TrimSpace(w.Title) == "" {
 		add("title is required")
+	}
+	if w.Risk != "" && !slices.Contains(risks, w.Risk) {
+		add("risk %q must be one of %s", w.Risk, strings.Join(risks, ", "))
+	}
+	if len(w.Facts) > maxFacts {
+		add("facts: %d given, %d at most", len(w.Facts), maxFacts)
+	}
+	for i, fact := range w.Facts {
+		if strings.TrimSpace(fact) == "" {
+			add("facts[%d] is empty", i)
+		} else if n := utf8.RuneCountInString(fact); n > maxFact {
+			add("facts[%d] has %d characters, %d at most", i, n, maxFact)
+		}
 	}
 	if len(w.Chapters) == 0 || len(w.Chapters) > maxChapters {
 		add("chapters: %d given, 1 to %d allowed", len(w.Chapters), maxChapters)
@@ -377,12 +398,14 @@ func stale(found map[string]*hunk) bool {
 
 // ServedWalkthrough is the branch's walkthrough placed on the diff the page shows.
 type ServedWalkthrough struct {
-	Title       string `json:"title"`
-	Focus       string `json:"focus"`
-	Author      string `json:"author"`
-	CreatedAt   string `json:"createdAt"`
-	Range       string `json:"range"`
-	WorkingTree bool   `json:"workingTree"`
+	Title       string   `json:"title"`
+	Focus       string   `json:"focus"`
+	Risk        string   `json:"risk"`
+	Facts       []string `json:"facts"`
+	Author      string   `json:"author"`
+	CreatedAt   string   `json:"createdAt"`
+	Range       string   `json:"range"`
+	WorkingTree bool     `json:"workingTree"`
 	// Elsewhere marks a walkthrough written for another comparison of the branch.
 	Elsewhere bool          `json:"elsewhere"`
 	Stale     bool          `json:"stale"`
@@ -440,7 +463,7 @@ func (r *Review) walkthrough() (*ServedWalkthrough, error) {
 	}
 	w := stored.Walkthrough
 	served := &ServedWalkthrough{
-		Title: w.Title, Focus: w.Focus, Author: stored.Author, CreatedAt: stored.CreatedAt, Range: stored.Range, WorkingTree: stored.WorkingTree,
+		Title: w.Title, Focus: w.Focus, Risk: w.Risk, Facts: append([]string{}, w.Facts...), Author: stored.Author, CreatedAt: stored.CreatedAt, Range: stored.Range, WorkingTree: stored.WorkingTree,
 		Elsewhere: stored.Range != r.Range || stored.WorkingTree != (r.Comparison.After == nil),
 		Stale:     stale(found), Chapters: []ServedPart{}, Support: []ServedAside{}, Uncited: []string{}, Read: stored.Read,
 	}
