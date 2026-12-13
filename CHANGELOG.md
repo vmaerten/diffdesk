@@ -6,6 +6,7 @@
 
 - Send to agent only shows when Rex runs a Claude Code session: with Rex open for other work, such as an agent in the Claude desktop app, Copy all stays the main button. ([#368](https://github.com/vmaerten/diffdesk/pull/368))
 - **Edit** and **Delete** in a comment's ⋯ menu now work in the app: clicking them closed the menu and did nothing. ([#350](https://github.com/vmaerten/diffdesk/pull/350))
+- The buttons at the foot of a sheet, such as **Refresh** and **Done** in the agent picker, no longer touch each other. ([#351](https://github.com/vmaerten/diffdesk/pull/351))
 
 ## 1.0.0
 
