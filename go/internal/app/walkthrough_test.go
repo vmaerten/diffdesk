@@ -56,6 +56,8 @@ func TestWalkthroughValidation(t *testing.T) {
 		{"no summary", strings.Replace(valid, `"summary":"s",`, "", 1), "stops[0]: summary is required"},
 		{"too many stops", `{"version":1,"title":"T","chapters":[{"title":"C","stops":[` + manyStops + `{"title":"S","summary":"s","hunks":["b.go#1"]}]}]}`, "15 stops given, 14 at most"},
 		{"version", strings.Replace(valid, `"version":1`, `"version":2`, 1), "version must be 1"},
+		{"long chapter title", strings.Replace(valid, `"title":"C"`, `"title":"Interface utilisateur"`, 1), `title "Interface utilisateur" has 21 characters, 16 at most`},
+		{"accented chapter title", strings.Replace(valid, `"title":"C"`, `"title":"Sécurité réseau"`, 1), ""},
 	} {
 		w, err := decodeWalkthrough(strings.NewReader(test.document))
 		if err != nil {
