@@ -3,6 +3,7 @@ import { useRef, type RefObject } from 'react'
 import type { Comment, ServedComment } from '../../src/types.ts'
 import type { SaveState } from './commentPersistence.ts'
 import CommentCard, { lineLabel } from './CommentCard.tsx'
+import { ASK_MODELS, type Questions } from './questions.tsx'
 
 /** Where a comment is being written, or which one is being rewritten. */
 export interface Composer {
@@ -33,7 +34,8 @@ interface Props {
    * unmounts this card — a draft kept in its own state would be lost to a scroll.
    */
   drafts: RefObject<Map<string, string>>
-  onSubmit: (body: string) => void
+  /** kind is 'question' for Ask, which the agent answers in the thread. */
+  onSubmit: (body: string, kind?: 'question') => void
   onCancel: () => void
   onEdit: (comment: Comment) => void
   onDelete: (id: string) => void
@@ -43,6 +45,8 @@ interface Props {
   replying: string | null
   onReplying: (id: string | null) => void
   onReply: (id: string, body: string) => void
+  /** Absent while no agent is set to answer questions. */
+  questions?: Questions
 }
 
 export default function CommentThread({
@@ -64,14 +68,17 @@ export default function CommentThread({
   replying,
   onReplying,
   onReply,
+  questions,
 }: Props) {
   const area = useRef<HTMLTextAreaElement>(null)
   const draftKey = composing ? `${composing.key}:${composing.editing ?? 'new'}` : ''
 
-  const submit = () => {
+  const submit = (kind?: 'question') => {
     const body = area.current?.value.trim() ?? ''
-    if (body) onSubmit(body)
+    if (body) onSubmit(body, kind)
   }
+  // Editing keeps what the text is: a comment stays one, a question too.
+  const ask = composing && !composing.editing ? questions : undefined
 
   return (
     <div className="comment-thread">
@@ -91,6 +98,7 @@ export default function CommentThread({
             onDelete={onDelete}
             onResolve={onResolve}
             onRetry={onRetry}
+            questions={questions}
             reply={{
               open: replying === comment.id,
               onOpen: () => onReplying(comment.id),
@@ -130,23 +138,49 @@ export default function CommentThread({
                   onCancel()
                 } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
                   event.preventDefault()
-                  submit()
+                  submit(event.altKey && ask ? 'question' : undefined)
                 }
               }}
             />
           </label>
           <footer>
-            <span className="hint">
-              <kbd>⌘</kbd>
-              <kbd>↵</kbd> save · <kbd>esc</kbd> cancel
-            </span>
+            {ask?.agent === 'claude' ? (
+              <span className="segmented ask-model" role="group" aria-label="Model">
+                {ASK_MODELS.map((model) => (
+                  <button
+                    key={model}
+                    type="button"
+                    aria-pressed={ask.model === model}
+                    onClick={() => ask.onModel(model)}
+                  >
+                    {model.charAt(0).toUpperCase() + model.slice(1)}
+                  </button>
+                ))}
+              </span>
+            ) : (
+              <span className="hint">
+                <kbd>⌘</kbd>
+                <kbd>↵</kbd> save · <kbd>esc</kbd> cancel
+              </span>
+            )}
             <span className="spacer" />
             <button type="button" onClick={onCancel}>
               Cancel
             </button>
-            <button type="button" className="primary" onClick={submit}>
+            <button type="button" className={ask ? undefined : 'primary'} onClick={() => submit()}>
               {composing.editing ? 'Update' : 'Comment'}
+              {ask && <kbd>⌘↵</kbd>}
             </button>
+            {ask && (
+              <button
+                type="button"
+                className="primary"
+                title="The agent reads the code and answers in this thread"
+                onClick={() => submit('question')}
+              >
+                Ask <kbd>⌥⌘↵</kbd>
+              </button>
+            )}
           </footer>
         </div>
       )}

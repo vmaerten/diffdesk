@@ -83,7 +83,8 @@ export async function serveGo(
  * A folder holding the only language server the review server may find: the
  * fake one, as `tsrs`. Go and Rust then have none, whatever this machine has.
  * Its `mise` installs a Python server and fails for anything else, and its
- * `claude` writes a one-stop walkthrough of the fixture's engine.
+ * `claude` writes a one-stop walkthrough of the fixture's engine, or answers a
+ * question.
  */
 export function fakeLanguageServers(): { path: string; cleanup: () => void } {
   const path = mkdtempSync(join(tmpdir(), 'diffdesk-servers-'))
@@ -114,9 +115,22 @@ exit 1
       },
     ],
   })
+  // A question comes with read-only tools; the walkthrough with none.
+  const answer = {
+    type: 'result',
+    is_error: false,
+    modelUsage: { 'claude-test': {} },
+    result: 'It keeps parsed files: `src/core/cache.ts:1`.',
+  }
   writeFileSync(
     join(path, 'claude'),
-    `#!/bin/sh\ncat > /dev/null\nprintf '%s' '${JSON.stringify({ type: 'result', is_error: false, result: tour })}'\n`,
+    `#!/bin/sh
+cat > /dev/null
+case "$*" in
+*Read,Grep,Glob*) printf '%s' '${JSON.stringify(answer)}' ;;
+*) printf '%s' '${JSON.stringify({ type: 'result', is_error: false, result: tour })}' ;;
+esac
+`,
     { mode: 0o755 },
   )
   return { path, cleanup: () => rmSync(path, { recursive: true, force: true }) }

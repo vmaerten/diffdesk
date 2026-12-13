@@ -39,6 +39,10 @@ A remark about a whole file goes through the comment button in its header, **Com
 
 `diffdesk comments` exports the reviewed branch's open comments on files in the selected comparison, including untracked files in working-tree reviews. It prints the same text as Copy; add `--code` to quote every comment's current lines, `--json` for structured output, `--all` to include resolved comments, or a revision argument to review another target. It prints without opening the window; its file scope can be narrower than the panel's.
 
+### Ask the agent
+
+With an agent chosen under **Settings → Agent**, the composer offers **Ask** (`Option+Cmd+Return`) beside **Comment**: the agent reads the selected lines, their file's hunks and the walkthrough, may look around the checkout but never change it, and answers in the thread in a few lines, its `path:line` references linking into the diff. Claude Code answers with the model picked in the composer, Sonnet unless you change it; **Stop** ends the run. **Ask a follow-up** continues the thread. A question is not a comment: Copy, **Send** and `diffdesk comments` leave it out and the counters skip it, until **Make it a comment** in its ⋯ menu turns it into one, answer included.
+
 Older comments recover their branch from the target in their saved comparison. If only commit hashes were recorded, the branch is unknown. Those comments stay in the state file and can be read by explicitly reviewing the recorded target.
 
 ## Walkthrough

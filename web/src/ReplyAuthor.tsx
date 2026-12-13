@@ -59,6 +59,7 @@ export default function ReplyAuthor({ reply }: { reply: Reply }) {
         </span>
       )}
       {harness.name}
+      {reply.model && <span className="comment-reply-model">{reply.model}</span>}
     </span>
   )
 }

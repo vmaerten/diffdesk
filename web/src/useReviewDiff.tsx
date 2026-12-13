@@ -41,6 +41,7 @@ import type {
   ServedHunk,
   WalkthroughStop,
 } from '../../src/types.ts'
+import type { Questions } from './questions.tsx'
 import { WalkthroughStopCard } from './WalkthroughPanel.tsx'
 
 /** The loaded comparison, with a signal that ends when another one replaces it. */
@@ -78,6 +79,8 @@ interface ReviewDiffOptions {
   /** The current walkthrough stop's hunks, each marked by a card at its first row. */
   stopMarkers?: StopMarker[]
   onStopStep?: (by: number) => void
+  /** Ask in the composer, and questions' answers; absent while no agent answers. */
+  questions?: Questions
 }
 
 /** A card at a hunk's first row that names the walkthrough stop it belongs to. */
@@ -164,6 +167,7 @@ export function useReviewDiff({
   tokenHandlers,
   stopMarkers = NO_MARKERS,
   onStopStep = noStep,
+  questions,
 }: ReviewDiffOptions) {
   const viewRef = useRef<CodeViewHandle<undefined, undefined>>(null)
   const paneRef = useRef<HTMLDivElement>(null)
@@ -388,7 +392,13 @@ export function useReviewDiff({
     const threadHeights = new Map<string, string>()
     for (const thread of threads.values()) {
       for (const comment of thread) {
-        const height = `${comment.id}:${comment.replies?.length ?? 0}${comment.id === replying ? 'r' : ''}`
+        const asked =
+          comment.id === questions?.status.running
+            ? 'a'
+            : comment.id === questions?.status.failed?.id
+              ? 'f'
+              : ''
+        const height = `${comment.id}:${comment.replies?.length ?? 0}${comment.id === replying ? 'r' : ''}${asked}`
         threadHeights.set(comment.path, `${threadHeights.get(comment.path) ?? ''} ${height}`)
       }
     }
@@ -406,7 +416,7 @@ export function useReviewDiff({
       fingerprints.set(path, list.map((a) => `${a.side[0]}${a.lineNumber}`).join(','))
     }
     return { byPath, fingerprints, threadHeights }
-  }, [threads, composer, replying, stopMarkers])
+  }, [threads, composer, replying, stopMarkers, questions?.status])
 
   // Hydration mutates FileDiffMetadata in place, including its line arrays and
   // hunk offsets. Search retains a separate snapshot of the initial patch.
@@ -806,7 +816,7 @@ export function useReviewDiff({
     showSearchMatch()
   }, [items, showSearchMatch])
 
-  const submitComment = useStableCallback((body: string) => {
+  const submitComment = useStableCallback((body: string, kind?: 'question') => {
     if (!composer || !data) return
     const { path, side, start, end, editing } = composer
     debugLog.record('comment.submit', {
@@ -817,7 +827,7 @@ export function useReviewDiff({
       editing: editing !== null,
       scroll: scrollTopRef.current,
     })
-    onSubmit({ path, side, start, end, editing, body })
+    onSubmit({ path, side, start, end, editing, body, kind })
     draftsRef.current.delete(`${composer.key}:${editing ?? 'new'}`)
     // Releasing the selection lets the gutter button follow the pointer again.
     closeComposer()
@@ -991,6 +1001,7 @@ export function useReviewDiff({
             replying={replying}
             onReplying={setReplying}
             onReply={replyToComment}
+            questions={questions}
           />
         </>
       )
@@ -1017,6 +1028,7 @@ export function useReviewDiff({
       save,
       collapsedComments,
       toggleComment,
+      questions,
     ],
   )
 

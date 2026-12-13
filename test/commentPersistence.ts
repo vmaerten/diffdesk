@@ -66,6 +66,11 @@ function setup() {
       resolves.push(request)
       return request.promise
     },
+    makeComment: (id) => {
+      const request = { id, ...deferred<Comment>() }
+      resolves.push(request)
+      return request.promise
+    },
   })
   store.refresh()([original], scope.commentBranch)
   return { store, saves, deletes, resolves }
@@ -131,6 +136,7 @@ export async function runCommentPersistence(check: Check): Promise<void> {
       remove: async () => {},
       setStatus: async () => original,
       reply: async () => original,
+      makeComment: async () => original,
     })
     store.refresh()([], scope.commentBranch)
     await store.submit(draft('new comment', null), scope)

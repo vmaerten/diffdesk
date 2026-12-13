@@ -14,6 +14,7 @@ import { useStableCallback } from '@pierre/diffs/react'
 import { useReviewDiff, type LoadedReviewDiff, type StopMarker } from './useReviewDiff.tsx'
 import WalkthroughPanel, { stopsOf } from './WalkthroughPanel.tsx'
 import GenerateWalkthrough, { useWalkthroughGeneration } from './GenerateWalkthrough.tsx'
+import { useQuestionAnswers, type Questions } from './questions.tsx'
 import { useReviewSelection } from './reviewSelection.ts'
 import {
   useCommentPersistence,
@@ -55,7 +56,7 @@ import CodeIntelligenceStatus from './CodeIntelligenceStatus.tsx'
 import { debugLog } from './debugLog.ts'
 import { latestUpdate } from './updates.ts'
 import type { LanguageStatus } from '../../src/types.ts'
-import { asText } from '../../src/export.ts'
+import { asText, isQuestion } from '../../src/export.ts'
 import type { BaseSource, DiffPayload, ServedComment } from '../../src/types.ts'
 import type { SavedView, SavedViewHandle } from './savedView.ts'
 
@@ -176,6 +177,11 @@ export default function App({
   const comments = useMemo(
     () => stored.filter((comment) => comment.status !== 'resolved'),
     [stored],
+  )
+  /** What Copy all, Send and the counters count: questions are the reviewer's own. */
+  const reviewCount = useMemo(
+    () => comments.filter((comment) => !isQuestion(comment)).length,
+    [comments],
   )
   const agentResolved = useMemo(
     () =>
@@ -390,8 +396,16 @@ export default function App({
     }
   }, [viewedPersistence])
 
-  const submitComment = useStableCallback((draft: CommentSubmission) => {
-    if (data) void commentPersistence.submit(draft, data)
+  const submitComment = useStableCallback(async (draft: CommentSubmission) => {
+    if (!data) return
+    if (draft.kind !== 'question' || draft.editing) {
+      void commentPersistence.submit(draft, data)
+      return
+    }
+    // Go reads the question from the state file: it must be saved first.
+    const id = crypto.randomUUID()
+    await commentPersistence.submit({ ...draft, id }, data)
+    questionAnswers.ask(id)
   })
 
   const deleteComment = useStableCallback(async (id: string) => {
@@ -412,7 +426,10 @@ export default function App({
   const sentTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   /** A comment still being saved has no ID on the server to stamp: it waits for the next send. */
   const unsent = useMemo(
-    () => comments.filter((comment) => !comment.sentAt && !saving.has(comment.id)),
+    () =>
+      comments.filter(
+        (comment) => !comment.sentAt && !saving.has(comment.id) && !isQuestion(comment),
+      ),
     [comments, saving],
   )
   useEffect(() => {
@@ -479,7 +496,11 @@ export default function App({
       await commentPersistence.reply(id, body)
     } catch (cause) {
       setError(`could not reply: ${cause instanceof Error ? cause.message : cause}`)
+      return
     }
+    // On a question, the reply is a follow-up for the agent to answer.
+    const comment = stored.find((item) => item.id === id)
+    if (codingAgent && comment && isQuestion(comment)) questionAnswers.ask(id)
   })
 
   /** Only the comments: the diff stays as it is while the agent answers. */
@@ -496,6 +517,45 @@ export default function App({
     }
   })
   useStateFollow(repoId, readComments)
+  const questionAnswers = useQuestionAnswers(
+    repoId,
+    data?.commentBranch,
+    data?.query,
+    codingAgent,
+    readComments,
+  )
+  const makeComment = useStableCallback(async (id: string) => {
+    try {
+      await commentPersistence.makeComment(id)
+    } catch (cause) {
+      setError(`could not make it a comment: ${cause instanceof Error ? cause.message : cause}`)
+    }
+  })
+  const {
+    status: questionStatus,
+    model: askModel,
+    onModel: onAskModel,
+    ask: askQuestion,
+    stop: stopAnswer,
+  } = questionAnswers
+  const questions = useMemo<Questions | undefined>(
+    () =>
+      codingAgent
+        ? {
+            agent: codingAgent,
+            status: questionStatus,
+            model: askModel,
+            onModel: onAskModel,
+            ask: askQuestion,
+            stop: stopAnswer,
+            makeComment: (id) => void makeComment(id),
+            // Through the ref: the diff that reveals lines takes these questions.
+            canReveal: (path, line) => lines.current.can(path, line),
+            reveal: (path, line) => lines.current.reveal(path, line),
+          }
+        : undefined,
+    [codingAgent, questionStatus, askModel, onAskModel, askQuestion, stopAnswer, makeComment],
+  )
 
   const resolveComment = useStableCallback(async (id: string) => {
     try {
@@ -607,6 +667,7 @@ export default function App({
     tokenHandlers: symbols.handlers,
     stopMarkers,
     onStopStep,
+    questions,
   })
   lines.current = {
     can: (path, line) => canRevealLine(path, 'additions', line),
@@ -800,7 +861,7 @@ export default function App({
         stepStop(-1)
         break
       case 'copy-comments':
-        if (comments.length > 0) void copyComments()
+        if (reviewCount > 0) void copyComments()
         break
       case 'send-comments':
         void sendComments()
@@ -898,7 +959,7 @@ export default function App({
       'comment-file': !!activePath,
       reveal: !!activePath && onReveal !== undefined,
       'reset-viewed': viewedCount > 0,
-      'copy-comments': comments.length > 0,
+      'copy-comments': reviewCount > 0,
       'send-comments': agentsFound && unsent.length > 0,
       'check-updates':
         !!window.go && !['checking', 'installing', 'restarting'].includes(update.status),
@@ -980,9 +1041,7 @@ export default function App({
       pullRequest={pullRequests === 'status-bar' ? pullRequest : null}
     />
   )
-  const tabs = (
-    <PanelTabs tab={tab} comments={comments.length} symbol={symbolTab} onTab={setPanelTab} />
-  )
+  const tabs = <PanelTabs tab={tab} comments={reviewCount} symbol={symbolTab} onTab={setPanelTab} />
   const commentsPanel = (
     <>
       <CommentsPanel
@@ -1011,6 +1070,7 @@ export default function App({
         onDelete={deleteComment}
         onResolve={resolveComment}
         agentResolved={agentResolved}
+        questions={questions}
         onReopen={reopenComment}
         onReply={(id, body) => void replyToComment(id, body)}
         onRetry={(comment) => {
@@ -1108,7 +1168,7 @@ export default function App({
             onToggleWhitespace={select.toggleWhitespace}
             diffStyle={diffStyle}
             onDiffStyleChange={setDiffStyle}
-            commentCount={comments.length}
+            commentCount={reviewCount}
             commentsOpen={commentsOpen}
             onToggleComments={toggleComments}
             copiedAll={copied === 'all'}
