@@ -20,9 +20,9 @@ type Store struct {
 }
 
 // Version 2 added the comment status, version 3 replies and who resolved a
-// comment. Writing the current version makes an older runtime refuse the file
+// comment, version 4 questions to an agent. Writing the current version makes an older runtime refuse the file
 // rather than rewrite comments without those fields, which loses them.
-const stateVersion = 3
+const stateVersion = 4
 
 func emptyState() StoredState {
 	return StoredState{Version: stateVersion, Viewed: map[string]ViewedMap{}, Comments: []Comment{}}
@@ -109,11 +109,11 @@ func decodeState(raw []byte) (StoredState, error) {
 		if c.ID == "" || !validTarget(*c) || !validLocation(*c) || c.Anchor == nil || c.Range == "" || c.CreatedAt == "" || (c.Status != statusOpen && c.Status != statusResolved) {
 			return state, fmt.Errorf("Invalid comment in review state")
 		}
-		if (c.ResolvedBy != "" && !validAuthor(c.ResolvedBy)) || (c.ResolvedBy != "" && c.Status != statusResolved) {
+		if (c.ResolvedBy != "" && !validAuthor(c.ResolvedBy)) || (c.ResolvedBy != "" && c.Status != statusResolved) || !validKind(c.Kind) {
 			return state, fmt.Errorf("Invalid comment in review state")
 		}
 		for _, reply := range c.Replies {
-			if !validAuthor(reply.Author) || reply.Body == "" || reply.CreatedAt == "" || len(reply.Harness) > maxHarness || (reply.Harness != "" && reply.Author != AuthorAgent) {
+			if !validAuthor(reply.Author) || reply.Body == "" || reply.CreatedAt == "" || len(reply.Harness) > maxHarness || (reply.Harness != "" && reply.Author != AuthorAgent) || len(reply.Model) > maxHarness {
 				return state, fmt.Errorf("Invalid reply in review state")
 			}
 		}

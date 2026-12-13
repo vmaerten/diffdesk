@@ -86,11 +86,15 @@ type Comment struct {
 	Replies []Reply `json:"replies,omitempty"`
 	// ResolvedBy is the author who resolved it, while it is resolved.
 	ResolvedBy string `json:"resolvedBy,omitempty"`
+	// Kind is "question" for a question put to an agent, empty for a comment.
+	Kind string `json:"kind,omitempty"`
 }
 type Reply struct {
 	Author string `json:"author"`
 	// Harness names the agent's tool, such as claude-code or codex, when known.
-	Harness   string `json:"harness,omitempty"`
+	Harness string `json:"harness,omitempty"`
+	// Model is the agent's model, when Diffdesk asked it a question.
+	Model     string `json:"model,omitempty"`
 	Body      string `json:"body"`
 	CreatedAt string `json:"createdAt"`
 }

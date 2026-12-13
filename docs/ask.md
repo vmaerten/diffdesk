@@ -47,10 +47,10 @@ Au-dessus de la pile walkthrough (#308), qui apporte le lanceur d'agent :
 
 - `kind` des commentaires (version d'état suivante), exclusion de Copy, Send et `diffdesk comments`.
 - Lanceur partagé avec la génération, prompt, outils en lecture seule, annulation ; route `comments/ask`.
-- Réglage **Agent** à la place de `walkthroughAgent`, avec migration.
 - Tests avec les faux `claude` et `codex`.
 
 ### 03 · `ask/03-ui` — Composer, fil et réglage
 
 - **Ask** et `⌥⌘↩` dans le composer, choix du modèle, état en cours avec **Stop**, réponse et références, **Reply**, **Make it a comment**.
+- Réglage **Agent** à la place de `walkthroughAgent`, avec migration : il ne vit que côté page, donc dans cette couche.
 - Settings › Agent ; palette ; suite UI ; guide ; CHANGELOG.

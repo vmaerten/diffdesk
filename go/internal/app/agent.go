@@ -140,7 +140,7 @@ func (c repositoryComments) markSent(ctx context.Context, ids []string, at time.
 	sent := []Comment{}
 	_, err := c.store.Mutate(ctx, func(state *StoredState) error {
 		for i := range state.Comments {
-			if wanted[state.Comments[i].ID] && state.Comments[i].Status == statusOpen {
+			if wanted[state.Comments[i].ID] && state.Comments[i].Status == statusOpen && state.Comments[i].Kind == "" {
 				state.Comments[i].SentAt = at.UTC().Format("2006-01-02T15:04:05.000Z")
 				sent = append(sent, state.Comments[i])
 			}

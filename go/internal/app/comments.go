@@ -25,6 +25,12 @@ const (
 
 func validAuthor(author string) bool { return author == AuthorAgent || author == AuthorReviewer }
 
+// kindQuestion marks a question put to an agent from the window: it is not a
+// comment, so it never goes to the agent as something to fix.
+const kindQuestion = "question"
+
+func validKind(kind string) bool { return kind == "" || kind == kindQuestion }
+
 // A harness name is a short identifier, not text to show at length.
 const maxHarness = 40
 
@@ -42,7 +48,7 @@ type commentCreation struct {
 }
 
 func (c repositoryComments) create(ctx context.Context, review *Review, draft Comment) (commentCreation, error) {
-	if draft.ID == "" || !validTarget(draft) || draft.Range == "" || !validLocation(draft) {
+	if draft.ID == "" || !validTarget(draft) || draft.Range == "" || !validLocation(draft) || !validKind(draft.Kind) {
 		return commentCreation{}, invalidComment("A comment ID, path, range and valid line location are required")
 	}
 	var saved Comment
@@ -222,7 +228,7 @@ func (c repositoryComments) reply(ctx context.Context, ids []string, author, har
 		}
 		branch := commentBranch(state.Comments[found[0]])
 		for _, comment := range state.Comments {
-			if comment.Status == statusOpen && commentBranch(comment) == branch {
+			if comment.Status == statusOpen && comment.Kind == "" && commentBranch(comment) == branch {
 				open++
 			}
 		}
