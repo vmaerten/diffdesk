@@ -113,6 +113,7 @@ export default function App({
   symbolPanel = false,
   pullRequests = null,
   codingAgent = null,
+  walkthroughInstructions = '',
 }: {
   savedView?: SavedView
   viewHandle?: Ref<SavedViewHandle>
@@ -142,6 +143,8 @@ export default function App({
   pullRequests?: PullRequestPlace | null
   /** The agent CLI Generate Walkthrough runs; null leaves walkthroughs to `diffdesk walkthrough set`. */
   codingAgent?: Exclude<CodingAgent, 'off'> | null
+  /** Settings → Agent's instructions, sent with each walkthrough generation. */
+  walkthroughInstructions?: string
 }) {
   const repoId = useMemo(repoIdFromLocation, [])
   const [data, setData] = useState<LoadedReviewDiff | null>(null)
@@ -1133,7 +1136,8 @@ export default function App({
           additions={data.totals.additions}
           deletions={data.totals.deletions}
           replaces={walkthrough !== null}
-          onGenerate={() => generation.start(codingAgent)}
+          instructed={walkthroughInstructions.trim() !== ''}
+          onGenerate={() => generation.start(codingAgent, walkthroughInstructions)}
           onCancel={generation.cancel}
           onClose={() => setGenerating(false)}
         />

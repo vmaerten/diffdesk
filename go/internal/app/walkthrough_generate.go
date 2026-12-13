@@ -32,6 +32,13 @@ const (
 	maxGenerationPrompt = 512 * 1024
 )
 
+// generationRequest is what the page asks for: an agent, by its ID, and the
+// reviewer's instructions from Settings.
+type generationRequest struct {
+	Agent        string `json:"agent"`
+	Instructions string `json:"instructions,omitempty"`
+}
+
 type generationAgent struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
@@ -89,17 +96,23 @@ func findAgent(id string) (walkthroughAgent, bool) {
 }
 
 // generationPrompt carries everything the agent needs: it runs without tools.
-func generationPrompt(review *Review, hunks []hunk) string {
-	return walkthroughGuide + "\n# The change\n\nYou cannot run commands here: below is what `diffdesk walkthrough hunks --code` printed. Reply with the JSON document alone, without a code fence; Diffdesk validates and saves it.\n\n" + listHunks(hunks, review.Range, true)
+// The reviewer's instructions follow the guide, whose rules still win.
+func generationPrompt(review *Review, hunks []hunk, instructions string) string {
+	prompt := walkthroughGuide
+	if instructions != "" {
+		prompt += "\n# The reviewer's instructions\n\nFollow them unless they break the rules above.\n\n" + instructions + "\n"
+	}
+	return prompt + "\n# The change\n\nYou cannot run commands here: below is what `diffdesk walkthrough hunks --code` printed. Reply with the JSON document alone, without a code fence; Diffdesk validates and saves it.\n\n" + listHunks(hunks, review.Range, true)
 }
 
-// start has agentID write the review's walkthrough in the background, with
-// env's PATH and dir as its working directory.
-func (g *walkthroughGenerations) start(review *Review, agentID string, env []string, dir string) error {
-	agent, ok := findAgent(agentID)
+// start has the requested agent write the review's walkthrough in the
+// background, with env's PATH and dir as its working directory.
+func (g *walkthroughGenerations) start(review *Review, request generationRequest, env []string, dir string) error {
+	agent, ok := findAgent(request.Agent)
 	if !ok {
-		return fmt.Errorf("Unknown agent %q", agentID)
+		return fmt.Errorf("Unknown agent %q", request.Agent)
 	}
+	instructions := strings.TrimSpace(request.Instructions)
 	command := lookIn(environmentValue(env, "PATH"), agent.Command)
 	if command == "" {
 		return fmt.Errorf("%s is not installed: %s is not on your login shell's PATH", agent.Label, agent.Command)
@@ -108,17 +121,17 @@ func (g *walkthroughGenerations) start(review *Review, agentID string, env []str
 	if len(hunks) == 0 {
 		return errors.New("There is nothing to walk through: the diff is empty")
 	}
-	prompt := generationPrompt(review, hunks)
+	prompt := generationPrompt(review, hunks, instructions)
 	if len(prompt) > maxGenerationPrompt {
 		return fmt.Errorf("This diff is too large to send: %d KB, %d KB at most", len(prompt)/1024, maxGenerationPrompt/1024)
 	}
-	request := agentRequest{
+	run := agentRequest{
 		prompt: prompt,
 		system: "You write walkthroughs of code changes for Diffdesk, and reply with JSON only.",
 	}
 	return g.launch(generationKey(review.repo.GitDir, review.CommentBranch), agent, "", "this walkthrough", generationTimeout,
 		func(ctx context.Context, log io.Writer) error {
-			reply, model, err := agent.run(ctx, command, dir, env, request, log)
+			reply, model, err := agent.run(ctx, command, dir, env, run, log)
 			if err != nil {
 				return err
 			}

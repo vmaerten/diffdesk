@@ -40,10 +40,10 @@ func TestGeneratedWalkthrough(t *testing.T) {
 	}
 	generations := newWalkthroughGenerations()
 	defer generations.close()
-	generate := func(agent, dir string) generationStatus {
+	generate := func(agent, dir, instructions string) generationStatus {
 		t.Helper()
 		env := []string{"PATH=" + dir + ":/usr/bin:/bin"}
-		if err := generations.start(review, agent, env, path); err != nil {
+		if err := generations.start(review, generationRequest{Agent: agent, Instructions: instructions}, env, path); err != nil {
 			t.Fatal(err)
 		}
 		generations.wait(repo.GitDir, "feature")
@@ -55,11 +55,14 @@ func TestGeneratedWalkthrough(t *testing.T) {
 	claude := fakeAgent(t, "claude", `cat > `+prompt+`
 printf '%s' '{"type":"result","is_error":false,"modelUsage":{"claude-test":{}},"result":"`+"```json\\n"+`{\"version\":1,\"title\":\"Tour\",\"chapters\":[{\"title\":\"Code\",\"stops\":[{\"title\":\"One becomes two\",\"summary\":\"s\",\"hunks\":[\"code.txt#1\"]}]}]}\n`+"```"+`"}'
 `)
-	if status := generate("claude", claude); status.Running != "" || status.Failed != nil || !status.Agents[0].Found || status.Agents[1].Found {
+	if status := generate("claude", claude, "  Write in French.\n"); status.Running != "" || status.Failed != nil || !status.Agents[0].Found || status.Agents[1].Found {
 		t.Fatalf("claude: %+v", status)
 	}
 	if sent, _ := os.ReadFile(prompt); !strings.Contains(string(sent), "code.txt#1  +1 -1") || !strings.Contains(string(sent), "  +two") {
 		t.Fatalf("the prompt lacks the hunks:\n%s", sent)
+	}
+	if sent, _ := os.ReadFile(prompt); !strings.Contains(string(sent), "# The reviewer's instructions\n\nFollow them unless they break the rules above.\n\nWrite in French.\n\n# The change") {
+		t.Fatalf("the prompt lacks the instructions after the guide:\n%s", sent)
 	}
 	stored, err := readWalkthrough(walkthroughPath(repo.GitDir, "feature"))
 	if err != nil || stored == nil || stored.Author != "Claude Code · claude-test" || stored.Walkthrough.Title != "Tour" {
@@ -72,7 +75,7 @@ cat > /dev/null
 echo "working" >&2
 printf '%s' '{"version":1,"title":"Other","chapters":[{"title":"C","stops":[{"title":"S","summary":"s","hunks":["code.txt#2"]}]}]}' > "$out"
 `)
-	status := generate("codex", codex)
+	status := generate("codex", codex, "")
 	if status.Failed == nil || status.Failed.Agent != "Codex" || !strings.Contains(status.Failed.Log, `unknown hunk "code.txt#2"`) || !strings.Contains(status.Failed.Log, "working") {
 		t.Fatalf("codex: %+v", status)
 	}
@@ -87,7 +90,7 @@ printf '%s' '{"version":1,"title":"Other","chapters":[{"title":"C","stops":[{"ti
 	// Cancelling stops the CLI and whatever it spawned.
 	slow := fakeAgent(t, "claude", "sleep 30 &\nwait\n")
 	env := []string{"PATH=" + slow + ":/usr/bin:/bin"}
-	if err := generations.start(review, "claude", env, path); err != nil {
+	if err := generations.start(review, generationRequest{Agent: "claude"}, env, path); err != nil {
 		t.Fatal(err)
 	}
 	if status := generations.status(repo.GitDir, "feature", env); status.Running != "Claude Code" {
@@ -102,7 +105,7 @@ printf '%s' '{"version":1,"title":"Other","chapters":[{"title":"C","stops":[{"ti
 		t.Fatalf("after cancel: %+v", status)
 	}
 
-	if err := generations.start(review, "claude", []string{"PATH=/usr/bin:/bin"}, path); err == nil || !strings.Contains(err.Error(), "Claude Code is not installed") {
+	if err := generations.start(review, generationRequest{Agent: "claude"}, []string{"PATH=/usr/bin:/bin"}, path); err == nil || !strings.Contains(err.Error(), "Claude Code is not installed") {
 		t.Fatalf("without claude: %v", err)
 	}
 }

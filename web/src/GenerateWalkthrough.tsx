@@ -4,6 +4,7 @@ import { CODING_AGENT_LABELS, type CodingAgent } from './desktopSettings.ts'
 import type { GenerationStatus } from '../../src/types.ts'
 
 type Method = 'GET' | 'POST' | 'DELETE'
+type GenerationRequest = { agent: string; instructions?: string }
 
 /**
  * The branch's walkthrough generation, which Go runs. Polls while an agent
@@ -18,7 +19,7 @@ export function useWalkthroughGeneration(
   const [status, setStatus] = useState<GenerationStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
   const request = useCallback(
-    async (method: Method, agent?: string): Promise<GenerationStatus | null> => {
+    async (method: Method, body?: GenerationRequest): Promise<GenerationStatus | null> => {
       if (!repoId || !branch || query === undefined) return null
       // POST reads the comparison from the selection, GET and DELETE the branch.
       const params = new URLSearchParams(query)
@@ -30,15 +31,15 @@ export function useWalkthroughGeneration(
             ? {
                 method,
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ agent }),
+                body: JSON.stringify(body),
               }
             : { method },
         )
-        const body: GenerationStatus & { error?: string } = await response.json()
-        if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`)
-        setStatus(body)
+        const reply: GenerationStatus & { error?: string } = await response.json()
+        if (!response.ok) throw new Error(reply.error ?? `HTTP ${response.status}`)
+        setStatus(reply)
         setError(null)
-        return body
+        return reply
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause))
         return null
@@ -58,7 +59,8 @@ export function useWalkthroughGeneration(
     status,
     error,
     check: () => void request('GET'),
-    start: (agent: string) => void request('POST', agent),
+    start: (agent: string, instructions: string) =>
+      void request('POST', { agent, instructions: instructions.trim() || undefined }),
     /** Stops the agent, or forgets its failure. */
     cancel: () => void request('DELETE'),
   }
@@ -73,6 +75,7 @@ export default function GenerateWalkthrough({
   additions,
   deletions,
   replaces,
+  instructed,
   onGenerate,
   onCancel,
   onClose,
@@ -84,6 +87,8 @@ export default function GenerateWalkthrough({
   additions: number
   deletions: number
   replaces: boolean
+  /** Settings → Agent holds instructions, which go with the diff. */
+  instructed: boolean
   onGenerate: () => void
   onCancel: () => void
   onClose: () => void
@@ -135,6 +140,7 @@ export default function GenerateWalkthrough({
             {label} reads this diff, {files} {files === 1 ? 'file' : 'files'} with +{additions} −
             {deletions} lines, and writes a tour of it.
             {replaces && ' It replaces this branch’s walkthrough.'}
+            {instructed && ' It follows your instructions from Settings → Agent.'}
           </p>
           <p className="generate-note">
             The diff goes to {label}’s provider, signed in as you: Diffdesk keeps no key. The agent

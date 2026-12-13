@@ -172,6 +172,9 @@ export default {
     await settings.goto(new URL('/settings', page.url()).href, { waitUntil: 'networkidle0' })
     await settings.click('.settings-panes button::-p-text(Agent)')
     await settings.select('select[aria-label="Agent"]', 'claude')
+    // Saved on blur.
+    await settings.type('textarea[aria-label="Walkthrough instructions"]', 'Write in French.')
+    await settings.click('select[aria-label="Agent"]')
     await settings.close()
     await page.bringToFront()
     await page.waitForSelector(`${PANEL} .walkthrough-meta .link-button`, { timeout: 5_000 })
@@ -184,7 +187,22 @@ export default {
         'The diff goes to Claude Code’s provider',
       ),
     )
+    check(
+      'Generate says the instructions go along',
+      (await page.$eval('.generate-sheet', (sheet) => sheet.textContent)).includes(
+        'It follows your instructions from Settings → Agent.',
+      ),
+    )
+    const sent = page.waitForRequest(
+      (request) =>
+        request.url().includes('/api/walkthrough/generate') && request.method() === 'POST',
+    )
     await page.click('.generate-sheet footer .button.primary')
+    check(
+      'Generate sends the instructions with the agent',
+      (await sent).postData() ===
+        JSON.stringify({ agent: 'claude', instructions: 'Write in French.' }),
+    )
     await page.waitForFunction(
       (panel) =>
         document.querySelector(`${panel} .walkthrough-head h3`)?.textContent === 'Generated tour',
