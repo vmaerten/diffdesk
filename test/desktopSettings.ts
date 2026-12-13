@@ -29,6 +29,7 @@ export async function runDesktopSettings(check: Check): Promise<void> {
       showPullRequests: false,
       pullRequestPlace: 'status-bar',
       codingAgent: 'codex',
+      skillOffered: true,
     }),
   )
   check(
@@ -56,6 +57,7 @@ export async function runDesktopSettings(check: Check): Promise<void> {
       showPullRequests: false,
       pullRequestPlace: 'status-bar',
       codingAgent: 'codex',
+      skillOffered: true,
     }),
   )
 
@@ -77,6 +79,7 @@ export async function runDesktopSettings(check: Check): Promise<void> {
       showPullRequests: 'no',
       pullRequestPlace: 'sidebar',
       codingAgent: 'cursor',
+      skillOffered: 'yes',
     }),
   )
   // The light slot holds a dark theme: each slot only takes its own mode.

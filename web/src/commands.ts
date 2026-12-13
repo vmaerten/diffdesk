@@ -63,6 +63,7 @@ export type WindowCommand =
   | 'sidebar'
   | 'open-repository'
   | 'settings'
+  | 'install-skill'
   | 'check-updates'
   | 'install-update'
   | 'zoom-in'
@@ -90,6 +91,7 @@ export const COMMANDS: CommandEntry[] = [
   { name: 'about', label: 'About Diffdesk', group: 'Diffdesk' },
   { name: 'check-updates', label: 'Check for Updates…', group: 'Diffdesk' },
   { name: 'settings', label: 'Settings…', group: 'Diffdesk', keys: '⌘,' },
+  { name: 'install-skill', label: 'Install Agent Skill…', group: 'Diffdesk' },
   { name: 'open-repository', label: 'Open Repository…', group: 'File', keys: '⌘O' },
   { name: 'close-tab', label: 'Close Review', group: 'File', keys: '⌘W' },
   { name: 'sidebar', label: 'Toggle Sidebar', group: 'View', keys: '⌃⌘S' },

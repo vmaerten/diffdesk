@@ -49,6 +49,8 @@ export interface DesktopSettings extends AppearanceSettings {
   pullRequestPlace: PullRequestPlace
   /** Beta: the agent that writes walkthroughs and answers questions. */
   codingAgent: CodingAgent
+  /** The first-launch sheet offered the agent skill: it never comes back. */
+  skillOffered: boolean
 }
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
@@ -72,6 +74,7 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   showPullRequests: true,
   pullRequestPlace: 'title-bar',
   codingAgent: 'off',
+  skillOffered: false,
 }
 
 const APPEARANCES: readonly Appearance[] = ['system', 'light', 'dark']
@@ -108,6 +111,7 @@ export function readSettings(raw: string): DesktopSettings {
     showPullRequests,
     pullRequestPlace,
     codingAgent,
+    skillOffered,
   } = stored
   const servers = (
     languageServers && typeof languageServers === 'object' ? languageServers : {}
@@ -147,6 +151,7 @@ export function readSettings(raw: string): DesktopSettings {
       DEFAULT_SETTINGS.pullRequestPlace,
     codingAgent:
       CODING_AGENTS.find((value) => value === codingAgent) ?? DEFAULT_SETTINGS.codingAgent,
+    skillOffered: typeof skillOffered === 'boolean' ? skillOffered : DEFAULT_SETTINGS.skillOffered,
   }
 }
 

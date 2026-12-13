@@ -1894,6 +1894,81 @@ button.stack-branch:focus-visible::after {
   font-weight: 600;
 }
 
+/* The agent skill: Settings → Agent rows and the first-launch sheet. */
+.settings-note {
+  margin: -6px 4px 0;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.skill-state {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--wash);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.skill-state[data-state='installed'] {
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+}
+.skill-state[data-state='edited'] {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--warn);
+}
+.skill-document {
+  margin: 0 4px;
+  font-size: 12px;
+}
+.skill-document summary {
+  color: var(--accent);
+  cursor: default;
+}
+.skill-document pre {
+  max-height: 220px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--wash);
+  font: 11px/1.5 var(--mono);
+  white-space: pre-wrap;
+}
+.desktop-sheet.skill-sheet {
+  width: min(500px, calc(100vw - 48px));
+  margin: auto;
+}
+.skill-sheet .desktop-sheet-body {
+  display: grid;
+  gap: 12px;
+  padding-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.skill-sheet p {
+  margin: 0;
+}
+.skill-sheet-agents {
+  display: grid;
+  gap: 6px;
+}
+.skill-sheet-agents label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.skill-sheet-agents small {
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.skill-sheet .skill-document {
+  margin: 0;
+}
+
 .about-app {
   display: flex;
   align-items: center;

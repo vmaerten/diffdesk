@@ -8,6 +8,8 @@ import { useAppearance } from './appearance.ts'
 import { commandOf, isLink } from './commands.ts'
 import { languageConfig, sendLanguageConfig } from './codeIntelligence.ts'
 import ShortcutsSheet from './ShortcutsSheet.tsx'
+import SkillSheet from './SkillSheet.tsx'
+import type { SkillAPI } from './skills.ts'
 import UpdateSheet from './UpdateSheet.tsx'
 import type { UpdateSnapshot } from './updates.ts'
 import {
@@ -40,7 +42,7 @@ interface Tabs {
   active: string
   tabs: ReviewTab[]
 }
-interface DesktopAPI {
+interface DesktopAPI extends SkillAPI {
   Tabs(): Promise<Tabs>
   ActivateTab(id: string): Promise<Tabs>
   CloseTab(id: string): Promise<Tabs>
@@ -103,6 +105,14 @@ export default function DesktopApp() {
   const toggleWrapLines = useStableCallback(() => {
     if (!settings) return
     const next = { ...settings, wrapLines: !settings.wrapLines }
+    setSettings(next)
+    window.go?.main.desktopApp
+      .SaveSettings(JSON.stringify(next))
+      .catch((cause) => setError(String(cause)))
+  })
+  const markSkillOffered = useStableCallback(() => {
+    if (!settings) return
+    const next = { ...settings, skillOffered: true }
     setSettings(next)
     window.go?.main.desktopApp
       .SaveSettings(JSON.stringify(next))
@@ -297,6 +307,7 @@ export default function DesktopApp() {
       else if (command === 'open-repository') api.OpenRepository().catch(failed)
       else if (command === 'settings') api.OpenSettings().catch(failed)
       else if (command === 'about') api.OpenAbout().catch(failed)
+      else if (command === 'install-skill') api.OpenAgentSettings().catch(failed)
       else if (isLink(command)) api.OpenLink(command).catch(failed)
       else if (command === 'zoom-in') changeZoom(1)
       else if (command === 'zoom-out') changeZoom(-1)
@@ -551,6 +562,7 @@ export default function DesktopApp() {
         </div>
       )}
       <UpdateSheet />
+      <SkillSheet offered={settings?.skillOffered ?? true} onOffered={markSkillOffered} />
       <ShortcutsSheet open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   )
