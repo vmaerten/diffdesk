@@ -13,7 +13,7 @@ export async function runHunks(check: Check): Promise<void> {
     ),
   )
   for (const [i, golden] of goldens.entries()) {
-    const ids = parsePatchFiles(golden.patch, `hunks-${i}`)
+    const ids = parsePatchFiles(golden.patch, { cacheKeyPrefix: `hunks-${i}` })
       .flatMap((patch) => patch.files ?? [])
       .flatMap((file) => file.hunks.map((_, n) => `${file.name}#${n + 1}`))
     check(`hunk IDs golden ${i}`, ids.join('\n') === golden.hunks.join('\n'), ids.join(', '))
