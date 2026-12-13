@@ -40,10 +40,10 @@ func TestGeneratedWalkthrough(t *testing.T) {
 	}
 	generations := newWalkthroughGenerations()
 	defer generations.close()
-	generate := func(agent, dir, instructions string) generationStatus {
+	generate := func(request generationRequest, dir string) generationStatus {
 		t.Helper()
 		env := []string{"PATH=" + dir + ":/usr/bin:/bin"}
-		if err := generations.start(review, generationRequest{Agent: agent, Instructions: instructions}, env, path); err != nil {
+		if err := generations.start(review, request, env, repo.Path); err != nil {
 			t.Fatal(err)
 		}
 		generations.wait(repo.GitDir, "feature")
@@ -55,14 +55,23 @@ func TestGeneratedWalkthrough(t *testing.T) {
 	claude := fakeAgent(t, "claude", `cat > `+prompt+`
 printf '%s' '{"type":"result","is_error":false,"modelUsage":{"claude-test":{}},"result":"`+"```json\\n"+`{\"version\":1,\"title\":\"Tour\",\"chapters\":[{\"title\":\"Code\",\"stops\":[{\"title\":\"One becomes two\",\"summary\":\"s\",\"hunks\":[\"code.txt#1\"]}]}]}\n`+"```"+`"}'
 `)
-	if status := generate("claude", claude, "  Write in French.\n"); status.Running != "" || status.Failed != nil || !status.Agents[0].Found || status.Agents[1].Found {
+	// The conversation that wrote the change, read from Claude Code's transcript.
+	home := t.TempDir()
+	t.Setenv("DIFFDESK_AGENT_HOME", home)
+	writeTranscript(t, filepath.Join(home, ".claude", "projects", "-repo", "s1.jsonl"), time.Now(),
+		claudeMessage("user", repo.Path, "Make it two"),
+		claudeMessage("assistant", repo.Path, []object{{"type": "text", "text": "Done."}}))
+	if status := generate(generationRequest{Agent: "claude", Instructions: "  Write in French.\n", Session: "claude:s1"}, claude); status.Running != "" || status.Failed != nil || !status.Agents[0].Found || status.Agents[1].Found {
 		t.Fatalf("claude: %+v", status)
 	}
 	if sent, _ := os.ReadFile(prompt); !strings.Contains(string(sent), "code.txt#1  +1 -1") || !strings.Contains(string(sent), "  +two") {
 		t.Fatalf("the prompt lacks the hunks:\n%s", sent)
 	}
-	if sent, _ := os.ReadFile(prompt); !strings.Contains(string(sent), "# The reviewer's instructions\n\nFollow them unless they break the rules above.\n\nWrite in French.\n\n# The change") {
+	if sent, _ := os.ReadFile(prompt); !strings.Contains(string(sent), "# The reviewer's instructions\n\nFollow them unless they break the rules above.\n\nWrite in French.\n\n# The conversation") {
 		t.Fatalf("the prompt lacks the instructions after the guide:\n%s", sent)
+	}
+	if sent, _ := os.ReadFile(prompt); !strings.Contains(string(sent), "describe only what the diff shows.\n\nUser: Make it two\n\nAgent: Done.\n\n\n# The change") {
+		t.Fatalf("the prompt lacks the conversation before the change:\n%s", sent)
 	}
 	stored, err := readWalkthrough(walkthroughPath(repo.GitDir, "feature"))
 	if err != nil || stored == nil || stored.Author != "Claude Code · claude-test" || stored.Walkthrough.Title != "Tour" {
@@ -75,7 +84,7 @@ cat > /dev/null
 echo "working" >&2
 printf '%s' '{"version":1,"title":"Other","chapters":[{"title":"C","stops":[{"title":"S","summary":"s","hunks":["code.txt#2"]}]}]}' > "$out"
 `)
-	status := generate("codex", codex, "")
+	status := generate(generationRequest{Agent: "codex"}, codex)
 	if status.Failed == nil || status.Failed.Agent != "Codex" || !strings.Contains(status.Failed.Log, `unknown hunk "code.txt#2"`) || !strings.Contains(status.Failed.Log, "working") {
 		t.Fatalf("codex: %+v", status)
 	}

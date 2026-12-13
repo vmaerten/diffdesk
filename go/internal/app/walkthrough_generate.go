@@ -32,11 +32,13 @@ const (
 	maxGenerationPrompt = 512 * 1024
 )
 
-// generationRequest is what the page asks for: an agent, by its ID, and the
-// reviewer's instructions from Settings.
+// generationRequest is what the page asks for: an agent, by its ID, the
+// reviewer's instructions from Settings, and the conversation that wrote the
+// change, by its ID in findSessions.
 type generationRequest struct {
 	Agent        string `json:"agent"`
 	Instructions string `json:"instructions,omitempty"`
+	Session      string `json:"session,omitempty"`
 }
 
 type generationAgent struct {
@@ -96,11 +98,15 @@ func findAgent(id string) (walkthroughAgent, bool) {
 }
 
 // generationPrompt carries everything the agent needs: it runs without tools.
-// The reviewer's instructions follow the guide, whose rules still win.
-func generationPrompt(review *Review, hunks []hunk, instructions string) string {
+// The reviewer's instructions follow the guide, whose rules still win; the
+// conversation says why, the diff what.
+func generationPrompt(review *Review, hunks []hunk, instructions, conversation string) string {
 	prompt := walkthroughGuide
 	if instructions != "" {
 		prompt += "\n# The reviewer's instructions\n\nFollow them unless they break the rules above.\n\n" + instructions + "\n"
+	}
+	if conversation != "" {
+		prompt += "\n# The conversation that wrote the change\n\nThe user's and the coding agent's messages, without tool calls. Use them for the intent behind the change; describe only what the diff shows.\n\n" + conversation
 	}
 	return prompt + "\n# The change\n\nYou cannot run commands here: below is what `diffdesk walkthrough hunks --code` printed. Reply with the JSON document alone, without a code fence; Diffdesk validates and saves it.\n\n" + listHunks(hunks, review.Range, true)
 }
@@ -121,7 +127,17 @@ func (g *walkthroughGenerations) start(review *Review, request generationRequest
 	if len(hunks) == 0 {
 		return errors.New("There is nothing to walk through: the diff is empty")
 	}
-	prompt := generationPrompt(review, hunks, instructions)
+	var conversation string
+	if request.Session != "" {
+		session, err := sessionByID(agentHome(), dir, request.Session, time.Now())
+		if err != nil {
+			return err
+		}
+		if conversation, err = session.excerpt(); err != nil {
+			return fmt.Errorf("Could not read the conversation: %w", err)
+		}
+	}
+	prompt := generationPrompt(review, hunks, instructions, conversation)
 	if len(prompt) > maxGenerationPrompt {
 		return fmt.Errorf("This diff is too large to send: %d KB, %d KB at most", len(prompt)/1024, maxGenerationPrompt/1024)
 	}
