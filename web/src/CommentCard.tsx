@@ -1,8 +1,9 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 import type { ServedComment } from '../../src/types.ts'
-import { wholeFile } from '../../src/export.ts'
+import { isQuestion, wholeFile } from '../../src/export.ts'
 import type { SaveState } from './commentPersistence.ts'
 import Icon from './Icon.tsx'
+import { AnswerText, QuestionProgress, type Questions } from './questions.tsx'
 import ReplyAuthor from './ReplyAuthor.tsx'
 
 export const lineLabel = (start: number, end: number) =>
@@ -17,11 +18,14 @@ function ReplyForm({
   onDraft,
   onSend,
   onCancel,
+  asking = false,
 }: {
   initial?: string
   onDraft?: (text: string) => void
   onSend: (body: string) => void
   onCancel: () => void
+  /** A follow-up question rather than an answer to the agent. */
+  asking?: boolean
 }) {
   const [draft, setDraft] = useState(initial)
   return (
@@ -35,8 +39,8 @@ function ReplyForm({
       <textarea
         rows={2}
         autoFocus
-        aria-label="Reply to the agent"
-        placeholder="Reply to the agent…"
+        aria-label={asking ? 'Ask a follow-up' : 'Reply to the agent'}
+        placeholder={asking ? 'Ask a follow-up…' : 'Reply to the agent…'}
         value={draft}
         onChange={(event) => {
           setDraft(event.target.value)
@@ -58,7 +62,7 @@ function ReplyForm({
           Cancel
         </button>
         <button type="submit" className="button primary" disabled={!draft.trim()}>
-          Reply
+          {asking ? 'Ask' : 'Reply'}
         </button>
       </footer>
     </form>
@@ -79,6 +83,7 @@ export default function CommentCard({
   reply,
   collapsed = false,
   onToggle,
+  questions,
   children,
 }: {
   comment: ServedComment
@@ -105,9 +110,14 @@ export default function CommentCard({
   }
   collapsed?: boolean
   onToggle?: () => void
+  /** Absent while no agent is set to answer questions. */
+  questions?: Questions
   children?: ReactNode
 }) {
   const menu = useRef<HTMLDetailsElement>(null)
+  const question = isQuestion(comment)
+  const asking = question ? questions : undefined
+  const answering = asking?.status.running === comment.id
   const contentId = useId()
   const closeMenu = () => {
     if (menu.current) menu.current.open = false
@@ -151,6 +161,11 @@ export default function CommentCard({
           </button>
         ) : (
           <span className="comment-lines">{commentLabel(comment)}</span>
+        )}
+        {question && (
+          <span className="badge question" title="A question to the agent, never sent as a comment">
+            Question
+          </span>
         )}
         {comment.stale && (
           <span className="badge" title="The code has changed since this comment was written">
@@ -200,16 +215,18 @@ export default function CommentCard({
             Resolve
           </button>
         )}
-        <button
-          type="button"
-          className="comment-copy"
-          onClick={() => onCopy(comment)}
-          title="Copy comment"
-          aria-label={copied ? 'Copied comment' : 'Copy comment'}
-        >
-          <Icon name="copy" />
-          {copied && <span role="status">Copied</span>}
-        </button>
+        {!question && (
+          <button
+            type="button"
+            className="comment-copy"
+            onClick={() => onCopy(comment)}
+            title="Copy comment"
+            aria-label={copied ? 'Copied comment' : 'Copy comment'}
+          >
+            <Icon name="copy" />
+            {copied && <span role="status">Copied</span>}
+          </button>
+        )}
         <details
           className="comment-menu"
           ref={menu}
@@ -241,6 +258,17 @@ export default function CommentCard({
                 Edit
               </button>
             )}
+            {asking && (
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu()
+                  asking.makeComment(comment.id)
+                }}
+              >
+                Make it a comment
+              </button>
+            )}
             <button
               type="button"
               className="danger-action"
@@ -269,15 +297,21 @@ export default function CommentCard({
                 className={`comment-reply ${answer.author}`}
               >
                 <ReplyAuthor reply={answer} />
-                <p>{answer.body}</p>
+                {asking && answer.author === 'agent' ? (
+                  <AnswerText text={answer.body} questions={asking} />
+                ) : (
+                  <p>{answer.body}</p>
+                )}
               </li>
             ))}
           </ol>
         )}
+        {asking && <QuestionProgress comment={comment} questions={asking} />}
         {reply?.open ? (
           <ReplyForm
             initial={reply.draft}
             onDraft={reply.onDraft}
+            asking={!!asking}
             onCancel={reply.onClose}
             onSend={(body) => {
               reply.onSend(comment.id, body)
@@ -286,9 +320,10 @@ export default function CommentCard({
           />
         ) : (
           reply &&
+          !answering &&
           comment.replies?.some((item) => item.author === 'agent') && (
             <button type="button" className="link comment-reply-open" onClick={reply.onOpen}>
-              Reply
+              {asking ? 'Ask a follow-up' : 'Reply'}
             </button>
           )
         )}

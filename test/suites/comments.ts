@@ -27,7 +27,7 @@ import {
  * while the pointer is over its own gutter cell, so `querySelector(...).click()`
  * finds nothing to click.
  */
-const GUTTER_CELL = `(() => {
+export const GUTTER_CELL = `(() => {
   for (const host of document.querySelectorAll('.diff diffs-container')) {
     const root = host.shadowRoot
     const cell = root && root.querySelector('[data-gutter]')
@@ -39,7 +39,7 @@ const GUTTER_CELL = `(() => {
   return null
 })()`
 
-const PLUS_BUTTON = `(() => {
+export const PLUS_BUTTON = `(() => {
   for (const host of document.querySelectorAll('.diff diffs-container')) {
     const root = host.shadowRoot
     const btn = root && root.querySelector('[data-utility-button]')

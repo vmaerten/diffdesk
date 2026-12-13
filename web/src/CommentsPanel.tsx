@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
+import { isQuestion } from '../../src/export.ts'
 import type { Agent, ServedComment } from '../../src/types.ts'
 import { agentLabel } from './agents.ts'
 import type { SaveState } from './commentPersistence.ts'
 import CommentCard, { commentLabel } from './CommentCard.tsx'
 import Icon from './Icon.tsx'
 import { treeOrder } from './fileOrder.ts'
+import type { Questions } from './questions.tsx'
 
 /** Sending to a Rex agent; absent without Rex. */
 export interface AgentSend {
@@ -41,6 +43,7 @@ export default function CommentsPanel({
   onCreate,
   tabs,
   agent,
+  questions,
 }: {
   savedEditor?: RefObject<{ editing: string | null; draft: string }>
   open: boolean
@@ -68,6 +71,8 @@ export default function CommentsPanel({
   onCreate: (path: string, body: string) => void
   /** Comments and Symbol, in place of the title, while code intelligence shows both. */
   tabs?: ReactNode
+  /** Absent while no agent answers questions. */
+  questions?: Questions
   agent?: AgentSend
 }) {
   const [editing, setEditing] = useState<string | null>(savedEditor?.current.editing ?? null)
@@ -117,7 +122,7 @@ export default function CommentsPanel({
       <button
         type="button"
         className={agent ? 'button' : 'button primary'}
-        disabled={comments.length === 0}
+        disabled={!comments.some((comment) => !isQuestion(comment))}
         onClick={() => onCopy()}
       >
         <Icon name="copy" />
@@ -158,7 +163,10 @@ export default function CommentsPanel({
       <div className="comments-panel-head">
         {tabs ?? (
           <h2 id="comments-title">
-            <Icon name="comment" /> Comments <span className="counter">{comments.length}</span>
+            <Icon name="comment" /> Comments{' '}
+            <span className="counter">
+              {comments.filter((comment) => !isQuestion(comment)).length}
+            </span>
           </h2>
         )}
         <button
@@ -289,6 +297,7 @@ export default function CommentsPanel({
                     onResolve={onResolve}
                     onRetry={onRetry}
                     reply={replyTo(comment)}
+                    questions={questions}
                   >
                     {comment.path && (
                       <footer className="comment-navigation">

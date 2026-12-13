@@ -1,6 +1,6 @@
 # Poser une question sur une ligne
 
-Statut : variante A retenue le 13 décembre. Issue #356. Maquette : [`ask-mockup.html`](./ask-mockup.html), variantes A à D, chacune en trois états (question, en cours, réponse).
+Statut : variante A retenue le 13 décembre, construite dans #366 (Go) et #367 (interface). Issue #356. Maquette : [`ask-mockup.html`](./ask-mockup.html), variantes A à D, chacune en trois états (question, en cours, réponse).
 
 ## Objectif
 

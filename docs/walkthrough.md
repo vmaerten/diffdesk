@@ -63,7 +63,7 @@ Un document JSON, version 1, inspiré de celui de codiff mais réduit à ce que 
 ### Deux façons de l'écrire
 
 1. **Par l'agent du changement.** Celui qui a écrit le code connaît l'intention, et le walkthrough ne coûte rien de plus que ses propres tokens. `diffdesk walkthrough hunks` lui donne les ids, `diffdesk walkthrough guide` les règles, `diffdesk walkthrough set` valide et enregistre.
-2. **Par un CLI que Diffdesk lance**, en bêta, éteint par défaut comme le code intelligence : Settings › Walkthrough choisit Claude Code ou Codex. **Generate Walkthrough** envoie au CLI le guide, la liste des hunks et la diff, attend le JSON, le valide comme `set` et l'enregistre.
+2. **Par un CLI que Diffdesk lance**, en bêta, éteint par défaut comme le code intelligence : Settings › Agent (Settings › Walkthrough avant #356) choisit Claude Code ou Codex. **Generate Walkthrough** envoie au CLI le guide, la liste des hunks et la diff, attend le JSON, le valide comme `set` et l'enregistre.
 
 Les deux passent par la même validation et le même stockage ; l'interface ne sait pas qui a écrit le document, sauf pour l'afficher.
 

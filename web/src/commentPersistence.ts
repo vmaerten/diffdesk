@@ -4,8 +4,13 @@ import type { Comment, CommentStatus, ServedComment } from '../../src/types.ts'
 import { debugLog } from './debugLog.ts'
 
 export type SaveState = 'saving' | 'failed'
-export type CommentSubmission = Pick<Comment, 'path' | 'side' | 'start' | 'end' | 'body'> & {
+export type CommentSubmission = Pick<
+  Comment,
+  'path' | 'side' | 'start' | 'end' | 'body' | 'kind'
+> & {
   editing: string | null
+  /** A new comment's ID, when the caller needs it; one is made up otherwise. */
+  id?: string
 }
 
 interface CommentTransport {
@@ -13,6 +18,7 @@ interface CommentTransport {
   remove: (id: string) => Promise<void>
   setStatus: (id: string, status: CommentStatus) => Promise<Comment>
   reply: (id: string, body: string) => Promise<Comment>
+  makeComment: (id: string) => Promise<Comment>
 }
 
 interface PendingSave {
@@ -130,6 +136,7 @@ export function createCommentPersistence(transport: CommentTransport) {
           resolvedBy: saved.resolvedBy,
           replies: saved.replies,
           sentAt: saved.sentAt,
+          kind: saved.kind,
         }
         entry.status = null
       } catch (error) {
@@ -189,12 +196,13 @@ export function createCommentPersistence(transport: CommentTransport) {
       const existing = snapshot.comments.find((comment) => comment.id === draft.editing)
       return save(
         {
-          id: draft.editing ?? crypto.randomUUID(),
+          id: draft.editing ?? draft.id ?? crypto.randomUUID(),
           path: draft.path,
           side: draft.side,
           start: draft.start,
           end: draft.end,
           body: draft.body,
+          ...((existing?.kind ?? draft.kind) && { kind: existing?.kind ?? draft.kind }),
           range: existing?.range ?? range,
           branch: existing?.branch ?? commentBranch,
           createdAt: existing?.createdAt ?? new Date().toISOString(),
@@ -271,6 +279,13 @@ export function createCommentPersistence(transport: CommentTransport) {
     resolve: (id: string) => setStatus(id, 'resolved'),
     /** Optimistic too: a comment the agent resolved comes back into the review. */
     reopen: (id: string) => setStatus(id, 'open'),
+    /** The answer showed something to fix: the question joins the comments, thread and all. */
+    makeComment: (id: string) =>
+      discuss(
+        id,
+        () => ({ kind: undefined }),
+        () => transport.makeComment(id),
+      ),
     /** The reviewer's answer reopens the comment, to go out with the next Send. */
     reply: (id: string, body: string) =>
       discuss(
@@ -336,6 +351,16 @@ export function createRepositoryCommentPersistence(repoId: string | null): Comme
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ id, body: text }),
+      })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const body: { comment: Comment } = await response.json()
+      return body.comment
+    },
+    makeComment: async (id) => {
+      const response = await fetch(`/r/${repoId}/api/comments/make-comment`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id }),
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const body: { comment: Comment } = await response.json()

@@ -166,6 +166,8 @@ export interface Comment {
   replies?: Reply[]
   /** Who resolved it, while it is resolved. */
   resolvedBy?: Author
+  /** A question put to the agent from the window: never sent to it as something to fix. */
+  kind?: 'question'
 }
 
 /** The agent changing the code, or the reviewer who wrote the comment. */
@@ -175,6 +177,8 @@ export interface Reply {
   author: Author
   /** The agent's tool, such as claude-code or codex, when known. */
   harness?: string
+  /** The agent's model, when Diffdesk asked it a question. */
+  model?: string
   body: string
   createdAt: string
 }
@@ -321,6 +325,14 @@ export interface GenerationStatus {
   /** The agent writing the walkthrough. */
   running?: string
   failed?: { agent: string; log: string }
+}
+
+/** What `/api/comments/ask` says of the branch's question. */
+export interface QuestionStatus {
+  /** The ID of the question being answered. */
+  running?: string
+  agent?: string
+  failed?: { id: string; agent: string; log: string }
 }
 
 /** The body of `GET /r/:repoId/api/refs`. */

@@ -14,12 +14,12 @@ import {
   LANGUAGE_SERVERS,
   latestSaver,
   readSettings,
-  WALKTHROUGH_AGENT_LABELS,
-  WALKTHROUGH_AGENTS,
+  CODING_AGENT_LABELS,
+  CODING_AGENTS,
   type DesktopSettings,
   type LanguageId,
   type PullRequestPlace,
-  type WalkthroughAgent,
+  type CodingAgent,
 } from './desktopSettings.ts'
 import {
   homeRelative,
@@ -62,7 +62,7 @@ const PREVIEW = `diff --git a/open.go b/open.go
  }
 `
 
-type Pane = 'appearance' | 'code' | 'window' | 'github' | 'intelligence' | 'walkthrough' | 'about'
+type Pane = 'appearance' | 'code' | 'window' | 'github' | 'intelligence' | 'agent' | 'about'
 
 const PANES: { id: Pane; label: string; icon: ReactNode }[] = [
   {
@@ -153,8 +153,8 @@ const PANES: { id: Pane; label: string; icon: ReactNode }[] = [
     ),
   },
   {
-    id: 'walkthrough',
-    label: 'Walkthrough',
+    id: 'agent',
+    label: 'Agent',
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -313,9 +313,7 @@ export default function SettingsWindow() {
           <IntelligencePane settings={settings} onChange={change} />
         )}
         {settings && pane === 'github' && <GitHubPane settings={settings} onChange={change} />}
-        {settings && pane === 'walkthrough' && (
-          <WalkthroughPane settings={settings} onChange={change} />
-        )}
+        {settings && pane === 'agent' && <AgentPane settings={settings} onChange={change} />}
         {pane === 'about' && <AboutPane onError={setError} />}
       </main>
     </div>
@@ -896,30 +894,28 @@ function AboutPane({ onError }: { onError: (message: string) => void }) {
   )
 }
 
-function WalkthroughPane({ settings, onChange }: PaneProps) {
+function AgentPane({ settings, onChange }: PaneProps) {
   return (
     <div className="settings-group">
       <label className="settings-field">
         <span className="settings-label">
           <span>
-            Generate with <span className="beta-badge">Beta</span>
+            Agent <span className="beta-badge">Beta</span>
           </span>
           <small>
-            {settings.walkthroughAgent === 'off'
-              ? 'Walkthroughs come from the agent that wrote the change, through diffdesk walkthrough set.'
-              : `Generate Walkthrough… sends the diff to ${WALKTHROUGH_AGENT_LABELS[settings.walkthroughAgent]}, found through your login shell and signed in as you.`}
+            {settings.codingAgent === 'off'
+              ? 'Walkthroughs come from the agent that wrote the change, through diffdesk walkthrough set, and questions are off.'
+              : `Generate Walkthrough… and Ask send the code to ${CODING_AGENT_LABELS[settings.codingAgent]}, found through your login shell and signed in as you. It may read the checkout, never change it.`}
           </small>
         </span>
         <select
-          aria-label="Generate walkthroughs with"
-          value={settings.walkthroughAgent}
-          onChange={(event) =>
-            onChange({ walkthroughAgent: event.target.value as WalkthroughAgent })
-          }
+          aria-label="Agent"
+          value={settings.codingAgent}
+          onChange={(event) => onChange({ codingAgent: event.target.value as CodingAgent })}
         >
-          {WALKTHROUGH_AGENTS.map((agent) => (
+          {CODING_AGENTS.map((agent) => (
             <option key={agent} value={agent}>
-              {WALKTHROUGH_AGENT_LABELS[agent]}
+              {CODING_AGENT_LABELS[agent]}
             </option>
           ))}
         </select>

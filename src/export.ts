@@ -8,6 +8,8 @@
 import type { Comment, Reply, ServedComment } from './types.ts'
 
 /** A comment on no lines: on its whole file, or on the whole review when it has no path either. */
+export const isQuestion = (comment: Pick<Comment, 'kind'>) => comment.kind === 'question'
+
 export const wholeFile = (comment: Pick<Comment, 'start' | 'end'>) =>
   comment.start === 0 && comment.end === 0
 
@@ -45,7 +47,9 @@ const lastReplies = (replies: Reply[]) =>
  * cannot guess. What to do with the comments stays the prompt of whoever sends
  * them.
  */
-export function asText(comments: ServedComment[], { range }: { range: string }): string {
+export function asText(all: ServedComment[], { range }: { range: string }): string {
+  // A question is the reviewer's own: the agent must not take it for a request.
+  const comments = all.filter((comment) => !isQuestion(comment))
   if (comments.length === 0) return `No comments on ${range}.\n`
 
   const out = [`${comments.length} comment${comments.length > 1 ? 's' : ''} on ${range}`]
