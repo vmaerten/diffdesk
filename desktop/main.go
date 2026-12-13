@@ -126,6 +126,7 @@ func run() error {
 			stopLegacyDaemon(legacyDaemon, dir)
 			if home, err := os.UserHomeDir(); err == nil {
 				removeSourceCLI(home)
+				refreshSkills(home)
 			}
 		}()
 	}
