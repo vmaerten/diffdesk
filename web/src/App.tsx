@@ -351,6 +351,8 @@ export default function App({
   })
 
   const agents = useAgents(repoId, data?.commentBranch)
+  /** Rex alone is not enough: with no Claude Code session there, Copy all stays the way out. */
+  const agentsFound = agents.agents.length > 0
   const refreshAgents = agents.refresh
   /** The picker is open: to send once an agent is picked, or only to change it. */
   const [choosingAgent, setChoosingAgent] = useState<'send' | 'change' | null>(null)
@@ -764,7 +766,7 @@ export default function App({
       reveal: !!activePath && onReveal !== undefined,
       'reset-viewed': viewedCount > 0,
       'copy-comments': comments.length > 0,
-      'send-comments': agents.available && unsent.length > 0,
+      'send-comments': agentsFound && unsent.length > 0,
       'check-updates':
         !!window.go && !['checking', 'installing', 'restarting'].includes(update.status),
       'install-update': update.status === 'available',
@@ -887,7 +889,7 @@ export default function App({
           setComposing(null)
         }}
         agent={
-          agents.available
+          agentsFound
             ? {
                 target: agents.target,
                 unsent: unsent.length,
