@@ -92,19 +92,19 @@ export default function GenerateWalkthrough({
   const label = WALKTHROUGH_AGENT_LABELS[agent]
   const failed = status?.failed
   let action = (
-    <button type="button" className="button" disabled={!found?.found} onClick={onGenerate}>
+    <button type="button" className="button primary" disabled={!found?.found} onClick={onGenerate}>
       Generate
     </button>
   )
   if (status?.running)
     action = (
       <button type="button" className="button" onClick={onCancel}>
-        Cancel
+        Stop
       </button>
     )
   else if (failed)
     action = (
-      <button type="button" className="button" onClick={onGenerate}>
+      <button type="button" className="button primary" onClick={onGenerate}>
         Try Again
       </button>
     )
@@ -115,6 +115,8 @@ export default function GenerateWalkthrough({
       className="generate-sheet"
       onClose={onClose}
       actions={action}
+      // Done would read as the go-ahead: before the agent runs, the sheet asks.
+      dismiss={status?.running ? 'done' : 'cancel'}
     >
       {status?.running ? (
         <p className="generate-running" role="status">

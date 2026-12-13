@@ -171,14 +171,14 @@ export default {
     await page.waitForSelector(`${PANEL} .walkthrough-meta .link-button`, { timeout: 5_000 })
     await page.click(`${PANEL} .walkthrough-meta .link-button`)
     // Enabled once Go has found claude on the PATH.
-    await page.waitForSelector('.generate-sheet[open] footer .button:first-child:not([disabled])')
+    await page.waitForSelector('.generate-sheet[open] footer .button.primary:not([disabled])')
     check(
       'Generate says where the diff goes',
       (await page.$eval('.generate-sheet', (sheet) => sheet.textContent)).includes(
         'The diff goes to Claude Code’s provider',
       ),
     )
-    await page.click('.generate-sheet footer .button:first-child')
+    await page.click('.generate-sheet footer .button.primary')
     await page.waitForFunction(
       (panel) =>
         document.querySelector(`${panel} .walkthrough-head h3`)?.textContent === 'Generated tour',
