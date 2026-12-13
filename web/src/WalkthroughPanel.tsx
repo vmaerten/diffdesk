@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import type { ServedHunk, ServedWalkthrough, WalkthroughStop } from '../../src/types.ts'
 import Icon from './Icon.tsx'
+import type { StopMarker } from './useReviewDiff.tsx'
 
 /** Every stop of a walkthrough, in reading order across its chapters. */
 export const stopsOf = (walkthrough: ServedWalkthrough | null): WalkthroughStop[] =>
@@ -34,8 +35,75 @@ function HunkRef({ hunk }: { hunk: ServedHunk }) {
 }
 
 /**
- * The branch's walkthrough beside the diff: its chapters and stops, the current
- * one open with its prose. Choosing a stop scrolls the diff, which stays whole.
+ * The current stop above its first hunk: what it changes and why, read beside the
+ * code. Its other hunks carry the label alone.
+ */
+export function WalkthroughStopCard({
+  marker,
+  onStep,
+}: {
+  marker: StopMarker
+  onStep: (by: number) => void
+}) {
+  const label = `Stop ${marker.index + 1} of ${marker.total}`
+  if (!marker.first)
+    return (
+      <div className="walkthrough-marker">
+        <span className="walkthrough-marker-label">{label}</span>
+        <span className="walkthrough-marker-title">{marker.stop.title.replaceAll('`', '')}</span>
+      </div>
+    )
+  return (
+    <div className="walkthrough-marker walkthrough-card">
+      <div className="walkthrough-card-top">
+        <span className="walkthrough-marker-label">{label}</span>
+        <span className="walkthrough-card-chapter">{marker.chapter}</span>
+        <button
+          className="icon-button"
+          type="button"
+          aria-label="Previous stop"
+          title="Previous stop (p)"
+          disabled={marker.index <= 0}
+          onClick={() => onStep(-1)}
+        >
+          <Icon name="chevron-left" />
+        </button>
+        <button
+          className="icon-button"
+          type="button"
+          aria-label="Next stop"
+          title="Next stop (n)"
+          disabled={marker.index >= marker.total - 1}
+          onClick={() => onStep(1)}
+        >
+          <Icon name="chevron-right" />
+        </button>
+      </div>
+      <h3 className="walkthrough-marker-title">
+        <Prose text={marker.stop.title} />
+      </h3>
+      <p className="walkthrough-summary">
+        <Prose text={marker.stop.summary} />
+      </p>
+      {marker.stop.prose && (
+        <p className="walkthrough-prose">
+          <Prose text={marker.stop.prose} />
+        </p>
+      )}
+      {marker.stop.hunks.length > 1 && (
+        <div className="walkthrough-refs">
+          {marker.stop.hunks.map((hunk) => (
+            <HunkRef key={hunk.id} hunk={hunk} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The branch's walkthrough beside the diff, as a table of contents: one line per
+ * stop. The current stop's text sits in the diff, above its code.
  */
 export default function WalkthroughPanel({
   open,
@@ -127,32 +195,15 @@ export default function WalkthroughPanel({
                       className="walkthrough-stop"
                       aria-current={i === current ? 'step' : undefined}
                       data-read={read.has(i) || undefined}
+                      title={stop.title}
                       onClick={() => onStop(i)}
                     >
                       <span className="walkthrough-number">{read.has(i) ? '✓' : i + 1}</span>
-                      <span className="walkthrough-stop-text">
-                        <span className="walkthrough-stop-title">
-                          {stop.title}
-                          {gone && <span className="walkthrough-changed">Changed</span>}
-                        </span>
-                        <span className="walkthrough-summary">
-                          <Prose text={stop.summary} />
-                        </span>
-                        {i === current && (
-                          <>
-                            {stop.prose && (
-                              <span className="walkthrough-prose">
-                                <Prose text={stop.prose} />
-                              </span>
-                            )}
-                            <span className="walkthrough-refs">
-                              {stop.hunks.map((hunk) => (
-                                <HunkRef key={hunk.id} hunk={hunk} />
-                              ))}
-                            </span>
-                          </>
-                        )}
+                      <span className="walkthrough-stop-title">
+                        {stop.title.replaceAll('`', '')}
                       </span>
+                      {gone && <span className="walkthrough-changed">Changed</span>}
+                      <span className="walkthrough-count">{stop.hunks.length}</span>
                     </button>
                   )
                 })}

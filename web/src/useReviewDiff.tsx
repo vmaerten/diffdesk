@@ -38,7 +38,9 @@ import type {
   ImageComparison,
   ServedComment,
   ViewedMap,
+  WalkthroughStop,
 } from '../../src/types.ts'
+import { WalkthroughStopCard } from './WalkthroughPanel.tsx'
 
 /** The loaded comparison, with a signal that ends when another one replaces it. */
 export type LoadedReviewDiff = DiffPayload & {
@@ -74,6 +76,7 @@ interface ReviewDiffOptions {
   tokenHandlers?: TokenHandlers
   /** The current walkthrough stop's hunks, each marked by a card at its first row. */
   stopMarkers?: StopMarker[]
+  onStopStep?: (by: number) => void
 }
 
 /** A card at a hunk's first row that names the walkthrough stop it belongs to. */
@@ -81,12 +84,16 @@ export interface StopMarker {
   path: string
   side: DiffSide
   line: number
-  /** "Stop 2 of 5". */
-  label: string
-  title: string
+  stop: WalkthroughStop
+  chapter: string
+  index: number
+  total: number
+  /** The stop's first hunk still in the diff, which carries its text. */
+  first: boolean
 }
 
 const NO_MARKERS: StopMarker[] = []
+const noStep = () => {}
 
 const NO_LINES: ReadonlySet<number> = new Set()
 
@@ -153,6 +160,7 @@ export function useReviewDiff({
   onCommentFile: commentFile,
   tokenHandlers,
   stopMarkers = NO_MARKERS,
+  onStopStep = noStep,
 }: ReviewDiffOptions) {
   const viewRef = useRef<CodeViewHandle<undefined, undefined>>(null)
   const paneRef = useRef<HTMLDivElement>(null)
@@ -365,6 +373,13 @@ export function useReviewDiff({
     // card appear on a line that has no comment yet.
     if (composer) add(composer.path, composer.side, composer.end)
     for (const marker of stopMarkers) add(marker.path, marker.side, marker.line)
+    // Each stop's card has its own height: a new stop on the same line remeasures.
+    const stopHeights = new Map<string, string>()
+    for (const marker of stopMarkers)
+      stopHeights.set(
+        marker.path,
+        `${stopHeights.get(marker.path) ?? ''} s${marker.index}${marker.first ? 'f' : ''}`,
+      )
 
     // What else sets a card's height: its replies, and an open reply field.
     const threadHeights = new Map<string, string>()
@@ -374,6 +389,8 @@ export function useReviewDiff({
         threadHeights.set(comment.path, `${threadHeights.get(comment.path) ?? ''} ${height}`)
       }
     }
+    for (const [path, height] of stopHeights)
+      threadHeights.set(path, `${threadHeights.get(path) ?? ''}${height}`)
 
     const fingerprints = new Map<string, string>()
     for (const [path, list] of byPath) {
@@ -946,12 +963,7 @@ export function useReviewDiff({
       const marker = stopMarkers.find(
         (entry) => threadKey(entry.path, entry.side, entry.line) === key,
       )
-      const stop = marker && (
-        <div className="walkthrough-marker">
-          <span className="walkthrough-marker-label">{marker.label}</span>
-          {marker.title}
-        </div>
-      )
+      const stop = marker && <WalkthroughStopCard marker={marker} onStep={onStopStep} />
       if (!thread && !composing) return stop ?? null
       return (
         <>
@@ -982,6 +994,7 @@ export function useReviewDiff({
     },
     [
       stopMarkers,
+      onStopStep,
       threads,
       copied,
       onCopy,

@@ -2129,9 +2129,11 @@ button.stack-branch:focus-visible::after {
 }
 .walkthrough-stop {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 9px;
   width: 100%;
-  padding: 6px 8px;
+  height: 30px;
+  padding: 0 8px;
   border: 0;
   border-radius: 7px;
   background: none;
@@ -2144,6 +2146,10 @@ button.stack-branch:focus-visible::after {
 }
 .walkthrough-stop[aria-current='step'] {
   background: var(--accent-soft);
+  font-weight: 600;
+}
+.walkthrough-stop[data-read]:not([aria-current]) .walkthrough-stop-title {
+  color: var(--text-dim);
 }
 .walkthrough-number {
   flex: none;
@@ -2163,17 +2169,19 @@ button.stack-branch:focus-visible::after {
 .walkthrough-stop[data-read] .walkthrough-number {
   color: var(--accent-strong);
 }
-.walkthrough-stop-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
 .walkthrough-stop-title {
-  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.walkthrough-count {
+  color: var(--text-dim);
+  font: 600 10.5px var(--mono);
 }
 .walkthrough-changed {
-  margin-left: 6px;
+  flex: none;
   padding: 0 5px;
   border-radius: 4px;
   background: var(--counter-bg);
@@ -2181,22 +2189,11 @@ button.stack-branch:focus-visible::after {
   font-size: 10.5px;
   font-weight: 500;
 }
-.walkthrough-summary,
-.walkthrough-prose {
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.walkthrough-summary {
-  color: var(--text-dim);
-}
-.walkthrough-prose {
-  margin-top: 4px;
-}
 .walkthrough-refs {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 10px;
 }
 .walkthrough-ref {
   padding: 0 5px;
@@ -2256,18 +2253,60 @@ button.stack-branch:focus-visible::after {
   gap: 8px;
   margin: 4px 12px;
   padding: 6px 10px;
-  border-left: 3px solid var(--accent);
   border-radius: 6px;
   background: var(--accent-soft);
   font:
     600 12px/1.5 -apple-system,
     BlinkMacSystemFont,
     sans-serif;
+  white-space: normal;
 }
 .walkthrough-marker-label {
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 11px;
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+/* The current stop's text, above its first hunk. */
+.walkthrough-card {
+  display: block;
+  margin: 10px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  font-weight: 400;
+}
+.walkthrough-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.walkthrough-card-chapter {
+  flex: 1;
+}
+.walkthrough-card h3 {
+  margin: 8px 0 4px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.walkthrough-card p {
+  max-width: 72ch;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.walkthrough-card .walkthrough-summary {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.walkthrough-card .walkthrough-prose {
+  margin-top: 8px;
+  color: var(--text-dim);
+  font-size: 12.5px;
+  line-height: 1.6;
 }
 .symbol-panel-body {
   flex: 1;

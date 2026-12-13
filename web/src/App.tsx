@@ -216,21 +216,28 @@ export default function App({
   const walkthroughShown = commentsOpen && tab === 'walkthrough'
   const stopMarkers = useMemo((): StopMarker[] => {
     const stop = stops[stopIndex]
-    if (!walkthroughShown || !stop) return []
-    return stop.hunks.flatMap((hunk) =>
-      hunk.at
-        ? [
-            {
-              path: hunk.at.path,
-              side: hunk.at.side,
-              line: hunk.at.line,
-              label: `Stop ${stopIndex + 1} of ${stops.length}`,
-              title: stop.title,
-            },
-          ]
-        : [],
-    )
-  }, [stops, stopIndex, walkthroughShown])
+    if (!walkthroughShown || !stop || !walkthrough) return []
+    let seen = 0
+    const chapter = walkthrough.chapters.find((entry) => (seen += entry.stops.length) > stopIndex)
+    let first = true
+    return stop.hunks.flatMap((hunk) => {
+      if (!hunk.at) return []
+      const marker = {
+        path: hunk.at.path,
+        side: hunk.at.side,
+        line: hunk.at.line,
+        stop,
+        chapter: chapter?.title ?? '',
+        index: stopIndex,
+        total: stops.length,
+        first,
+      }
+      first = false
+      return [marker]
+    })
+  }, [walkthrough, stops, stopIndex, walkthroughShown])
+  // The card in the diff steps as n and p do; stepStop is declared further down.
+  const onStopStep = useStableCallback((by: number) => stepStop(by))
   const panelEditor = useRef(savedView?.panelEditor ?? { editing: null, draft: '' })
   /** The file a new whole-file comment is being written on in the panel; '' for the review. */
   const [composing, setComposing] = useState<string | null>(null)
@@ -594,6 +601,7 @@ export default function App({
     onCommentFile: compose,
     tokenHandlers: symbols.handlers,
     stopMarkers,
+    onStopStep,
   })
   lines.current = {
     can: (path, line) => canRevealLine(path, 'additions', line),

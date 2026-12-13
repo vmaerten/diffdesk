@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffdesk — lire un walkthrough</title>
+<style>
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+[hidden] { display: none !important; }
+[data-theme="light"] {
+  color-scheme: light;
+  --wallpaper: radial-gradient(at 15% 15%, #9ec5ff, transparent 50%), radial-gradient(at 85% 25%, #ffc3a0, transparent 50%), radial-gradient(at 50% 95%, #b8a6ff, transparent 55%), #dfe6f2;
+  --app-bg: #f8f8f6; --code-bg: #fff; --chrome-bg: #f1f1ef; --sidebar-bg: #ececea; --panel-bg: #f3f3f1;
+  --border: rgb(17 17 17 / .1); --wash: rgb(127 127 127 / .1); --wash-strong: rgb(127 127 127 / .2);
+  --text: #111; --text-2: rgb(17 17 17 / .78); --muted: rgb(17 17 17 / .56);
+  --selection: #cdeaff; --accent: #3d87f5; --accent-ink: #1559c4; --warn: #9a5306;
+  --guide: #7a4fc9; --guide-soft: rgb(122 79 201 / .1); --guide-line: rgb(122 79 201 / .55);
+  --add: rgb(31 122 68); --del: rgb(184 49 47);
+  --shadow: 0 30px 80px rgb(0 0 0 / .25), 0 0 0 .5px rgb(0 0 0 / .25);
+  --popover-bg: rgb(251 251 250 / .98); --sheet-bg: #f6f6f4; --control-bg: #fff; --control-border: rgb(0 0 0 / .18);
+  --page-text: rgb(17 17 17 / .8);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --wallpaper: radial-gradient(at 15% 15%, #1d3b73, transparent 50%), radial-gradient(at 85% 25%, #5a2d4f, transparent 50%), radial-gradient(at 50% 95%, #2b2366, transparent 55%), #0d1018;
+  --app-bg: #141414; --code-bg: #1c1c1c; --chrome-bg: #1e1e1e; --sidebar-bg: #232323; --panel-bg: #202020;
+  --border: rgb(230 230 230 / .1); --wash: rgb(127 127 127 / .14); --wash-strong: rgb(127 127 127 / .26);
+  --text: rgb(235 235 235); --text-2: rgb(230 230 230 / .8); --muted: rgb(230 230 230 / .52);
+  --selection: rgb(61 135 245 / .3); --accent: #3d87f5; --accent-ink: #8cb8ff; --warn: #eb9a3d;
+  --guide: #b694f5; --guide-soft: rgb(182 148 245 / .12); --guide-line: rgb(182 148 245 / .6);
+  --add: rgb(111 208 148); --del: rgb(238 126 126);
+  --shadow: 0 30px 80px rgb(0 0 0 / .55), 0 0 0 .5px rgb(255 255 255 / .18);
+  --popover-bg: rgb(40 40 40 / .98); --sheet-bg: #262626; --control-bg: rgb(255 255 255 / .1); --control-border: rgb(255 255 255 / .12);
+  --page-text: rgb(255 255 255 / .85);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 72px 16px 32px;
+  background: var(--wallpaper); font: 13px/1.4 var(--font-sans); color: var(--text);
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
+svg { width: 16px; height: 16px; flex: none; }
+.mono { font-family: var(--font-mono); }
+.a { color: var(--add); } .d { color: var(--del); } .dim { color: var(--muted); }
+code { font: 600 11.5px var(--font-mono); padding: 1px 4px; border-radius: 4px; background: var(--wash); }
+kbd { font: 600 10.5px/1 var(--font-mono); padding: 2px 5px; border-radius: 4px; background: var(--wash-strong); color: var(--text-2); }
+
+/* Mockup-only controls, outside the window */
+.mock-controls {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 50; max-width: calc(100% - 32px); overflow-x: auto;
+  display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 12px; white-space: nowrap;
+  background: var(--popover-bg); border: 1px solid var(--border); box-shadow: 0 8px 24px rgb(0 0 0 / .2);
+  font: 600 12px var(--font-sans); color: var(--text-2);
+}
+.mock-controls > span { padding: 0 8px; color: var(--muted); }
+.mock-controls .sep { width: 1px; height: 16px; padding: 0; background: var(--border); margin: 0 4px; }
+.mock-controls button { height: 26px; padding: 0 10px; border-radius: 8px; }
+.mock-controls button:hover { background: var(--wash); }
+.mock-controls button[aria-pressed="true"] { background: var(--wash-strong); color: var(--text); }
+.caption { width: min(1200px, 100%); margin: 0; color: var(--page-text); font-size: 13px; line-height: 1.55; }
+.caption kbd { color: var(--text); }
+
+/* Window */
+.window {
+  position: relative; flex: none; width: min(1200px, 100%); height: 660px; border-radius: 12px; overflow: hidden;
+  box-shadow: var(--shadow); background: var(--app-bg); user-select: none; -webkit-user-select: none; cursor: default;
+  display: grid; grid-template-columns: 248px minmax(0, 1fr) auto; grid-template-rows: 40px minmax(0, 1fr);
+}
+.titlebar {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; padding: 0 10px 0 14px;
+  background: var(--chrome-bg); border-bottom: 1px solid var(--border);
+}
+.lights { display: flex; gap: 8px; margin-right: 10px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .2); }
+.lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.icon-btn { width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; color: var(--muted); }
+.icon-btn:hover { background: var(--wash); color: var(--text-2); }
+.icon-btn.on { background: var(--wash-strong); color: var(--text); }
+.repo { font: 600 12px var(--font-mono); color: var(--text-2); padding: 0 6px; white-space: nowrap; }
+.repo span { color: var(--muted); }
+.compare {
+  flex: none; margin: 0 auto; display: flex; align-items: center; gap: 2px; height: 30px; padding: 2px 6px;
+  border-radius: 15px; background: rgb(127 127 127 / .08); border: 1px solid rgb(127 127 127 / .16);
+  font: 600 12px/1 var(--font-mono); color: var(--text-2); white-space: nowrap;
+}
+.compare .arrow { color: var(--muted); margin: 0 6px; }
+.compare .sep { width: 1px; height: 14px; background: var(--border); margin: 0 8px; }
+.compare .commit { font-family: var(--font-sans); color: var(--muted); }
+.actions { flex: none; display: flex; align-items: center; gap: 4px; }
+.seg { display: flex; padding: 2px; border-radius: 8px; background: var(--wash); }
+.seg button { height: 24px; padding: 0 10px; border-radius: 6px; font-size: 12px; color: var(--text-2); }
+.seg button.on { background: var(--control-bg); color: var(--text); box-shadow: 0 0 0 .5px var(--control-border); }
+.count { font: 700 10px/1 var(--font-mono); background: rgb(127 127 127 / .2); color: var(--text-2); border-radius: 999px; padding: 3px 5px; }
+
+/* Sidebar */
+.side { display: flex; flex-direction: column; min-height: 0; background: var(--sidebar-bg); border-right: 1px solid var(--border); }
+.side-head { display: flex; align-items: center; gap: 6px; padding: 12px 10px 6px 14px; font: 700 10.5px/1 var(--font-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.side-head .spacer { flex: 1; }
+.side .seg { margin: 10px 10px 2px; }
+.side .seg button { flex: 1; }
+.tree { padding: 0 6px; overflow: hidden; flex: 1; }
+.row { display: flex; align-items: center; gap: 6px; height: 24px; border-radius: 6px; white-space: nowrap; padding: 0 8px 0 calc(8px + var(--d, 0) * 14px); color: var(--text-2); }
+.row.sel { background: var(--selection); color: var(--text); }
+.row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.row .st { font: 600 11px var(--font-mono); width: 10px; text-align: center; }
+.row .mark { width: 6px; height: 6px; border-radius: 50%; background: var(--guide); }
+.st.A { color: var(--add); } .st.M { color: var(--warn); }
+.side-foot { padding: 10px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; gap: 8px; }
+
+/* Main */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.diff { flex: 1; min-height: 0; overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.card { flex: none; background: var(--code-bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.card-head { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-bottom: 1px solid var(--border); font: 600 12px var(--font-mono); }
+.card-head .path span { color: var(--muted); }
+.card-head .stats { margin-left: auto; }
+.card-head .viewed { font: 500 12px var(--font-sans); padding: 3px 9px; border-radius: 7px; border: 1px solid var(--border); color: var(--text-2); }
+.sepline { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 14px; font: 12px var(--font-mono); color: var(--muted); background: rgb(127 127 127 / .06); white-space: nowrap; }
+.sepline .h { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hunk { position: relative; }
+.hunk.on { box-shadow: inset 3px 0 0 var(--guide); }
+.hunk.on .ln i { color: var(--guide); }
+.hunk.stale { box-shadow: inset 3px 0 0 var(--warn); }
+.hunk-tag { flex: none; font: 600 10.5px var(--font-sans); padding: 2px 7px; border-radius: 999px; color: var(--guide); background: var(--guide-soft); }
+.ln { display: grid; grid-template-columns: 44px 18px 1fr; font: 12px/20px var(--font-mono); color: var(--text-2); white-space: pre; overflow: hidden; }
+.ln i { font-style: normal; color: var(--muted); text-align: right; padding-right: 10px; }
+.ln b { font-weight: 400; color: var(--muted); }
+.ln.add { background: rgb(31 122 68 / .09); } .ln.add b { color: var(--add); }
+.ln.del { background: rgb(184 49 47 / .08); } .ln.del b { color: var(--del); }
+
+/* Status bar */
+.footer { display: flex; align-items: center; gap: 14px; height: 32px; padding: 0 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.footer .next { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.footer .next b { font: 600 12px var(--font-mono); color: var(--text-2); }
+.stepper { display: flex; align-items: center; gap: 2px; height: 24px; padding: 0 4px; border-radius: 7px; background: var(--guide-soft); color: var(--guide); font-weight: 600; }
+.stepper .icon-btn { width: 20px; height: 20px; border-radius: 5px; color: var(--guide); }
+.stepper .icon-btn svg { width: 12px; height: 12px; }
+
+
+/* Panel */
+.panel { width: var(--panel-w, 336px); flex: none; position: relative; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--border); background: var(--panel-bg); }
+.panel-tabs { display: flex; align-items: center; gap: 2px; padding: 8px 8px 8px 10px; border-bottom: 1px solid var(--border); }
+.panel-tabs button { height: 26px; padding: 0 10px; border-radius: 7px; font-weight: 600; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.panel-tabs button.on { background: var(--wash-strong); color: var(--text); }
+.panel-tabs .spacer { flex: 1; }
+.panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; }
+.panel-foot { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+.panel-foot .bar { flex: 1; }
+.resize { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; }
+.resize::after { content: ""; position: absolute; left: 2px; top: 50%; width: 2px; height: 36px; margin-top: -18px; border-radius: 1px; background: var(--wash-strong); }
+
+.bar { height: 4px; border-radius: 2px; background: var(--wash); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 2px; background: var(--add); }
+.nav { display: flex; gap: 2px; }
+.nav .icon-btn { width: 24px; height: 24px; border-radius: 6px; box-shadow: 0 0 0 .5px var(--control-border); background: var(--control-bg); color: var(--text-2); }
+.nav .icon-btn svg { width: 12px; height: 12px; }
+.link { color: var(--accent-ink); }
+.ref { font: 600 10.5px var(--font-mono); padding: 2px 6px; border-radius: 5px; background: var(--wash); color: var(--text-2); white-space: nowrap; }
+.refs { display: flex; flex-wrap: wrap; gap: 4px; }
+p { margin: 0; }
+
+/* Header, shared */
+.wt-title { font: 600 14px/1.35 var(--font-sans); margin: 0; }
+.wt-focus { margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+.wt-meta { margin-top: 6px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.chap { font: 700 10.5px var(--font-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.num { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: 700 10px var(--font-mono); background: var(--wash-strong); color: var(--text-2); }
+.read .num { background: var(--add); color: #fff; }
+.cur .num { background: var(--accent); color: #fff; }
+
+/* Today (the build) */
+.today .wt-head { padding-bottom: 12px; }
+.today .chap { margin: 10px 2px 6px; }
+.today .stop { display: flex; gap: 8px; padding: 7px 8px; border-radius: 8px; color: var(--text-2); }
+.today .stop.cur { background: var(--code-bg); box-shadow: 0 0 0 1px var(--border); }
+.today .stop .t { font-weight: 600; color: var(--text); }
+.today .stop .s { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.today .stop .prose { margin-top: 6px; font-size: 12.5px; line-height: 1.45; color: var(--text-2); }
+.today .stop .refs { margin-top: 6px; }
+
+/* A: table of contents */
+.toc .wt-head { padding: 0 2px 12px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.toc .wt-meta { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.toc .wt-meta .spacer { flex: 1; }
+.toc .chap { margin: 12px 8px 4px; }
+.toc .item { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 7px; color: var(--text-2); white-space: nowrap; }
+.toc .item:hover { background: var(--wash); }
+.toc .item .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.toc .item .c { font: 600 10.5px var(--font-mono); color: var(--muted); }
+.toc .item.cur { background: var(--selection); color: var(--text); font-weight: 600; }
+.toc .item.read .t { color: var(--muted); }
+
+/* In-diff stop card (A) */
+.stop-card { margin: 10px 12px; padding: 12px 14px; border-radius: 10px; background: var(--code-bg); box-shadow: 0 0 0 1px var(--border); font-family: var(--font-sans); white-space: normal; }
+.stop-card .top { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.stop-card .top .pill { font: 700 10.5px var(--font-sans); padding: 2px 7px; border-radius: 999px; background: var(--accent); color: #fff; }
+.stop-card .top .spacer { flex: 1; }
+.stop-card h3 { margin: 6px 0 4px; font: 600 14px/1.35 var(--font-sans); color: var(--text); }
+.stop-card .summary { font-size: 13px; line-height: 1.5; color: var(--text); max-width: 72ch; }
+.stop-card .prose { margin-top: 8px; font-size: 12.5px; line-height: 1.6; color: var(--text-2); max-width: 72ch; }
+.stop-card .more { margin-top: 6px; font-size: 12px; }
+.stop-card .refs { margin-top: 10px; }
+
+/* B: accordion */
+.acc .wt-head { padding: 0 2px 10px; }
+.acc .chap { margin: 12px 8px 4px; }
+.acc .row2 { display: flex; align-items: center; gap: 9px; min-height: 30px; padding: 0 8px; border-radius: 7px; color: var(--text-2); }
+.acc .row2 .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc .row2 .chev { color: var(--muted); }
+.acc .row2.read .t { color: var(--muted); }
+.acc .open { margin: 2px 0 6px; padding: 10px 12px 12px; border-radius: 9px; background: var(--code-bg); box-shadow: 0 0 0 1px var(--border); }
+.acc .open .head { display: flex; gap: 9px; align-items: flex-start; }
+.acc .open .t { font-weight: 600; color: var(--text); line-height: 1.35; }
+.acc .open .summary { margin-top: 8px; line-height: 1.5; color: var(--text); }
+.acc .open .prose { margin-top: 8px; font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
+.acc .open .refs { margin-top: 10px; }
+.acc .open .foot { display: flex; align-items: center; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+.acc .open .foot .spacer { flex: 1; }
+
+/* C: airier list */
+.airy .wt-head { padding: 2px 4px 14px; border-bottom: 1px solid var(--border); }
+.airy .wt-title { font-size: 15px; }
+.airy .wt-focus { font-size: 13px; line-height: 1.55; }
+.airy .wt-meta { display: grid; gap: 2px; margin-top: 10px; }
+.airy .chap { margin: 18px 6px 8px; display: flex; align-items: center; gap: 8px; }
+.airy .chap::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.airy .stop { display: flex; gap: 10px; padding: 9px 8px; border-radius: 8px; }
+.airy .stop + .stop { margin-top: 2px; }
+.airy .stop .t { font-weight: 600; line-height: 1.35; color: var(--text); }
+.airy .stop .s { margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.airy .stop.read .t { color: var(--text-2); }
+.airy .stop.cur { background: var(--code-bg); box-shadow: 0 0 0 1px var(--border); }
+.airy .stop.cur .s { display: block; color: var(--text-2); font-size: 12.5px; }
+.airy .stop .prose { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; line-height: 1.65; color: var(--text-2); }
+.airy .stop .refs { margin-top: 10px; }
+
+/* D: wide reader */
+.wide .wt-head { padding: 4px 8px 16px; }
+.wide .wt-title { font-size: 16px; }
+.wide .wt-focus { font-size: 13px; line-height: 1.6; max-width: 64ch; }
+.wide .cols { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 16px; border-top: 1px solid var(--border); padding-top: 12px; min-height: 0; }
+.wide .mini .chap { margin: 8px 4px 4px; }
+.wide .mini .item { display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 6px; border-radius: 6px; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.wide .mini .item .t { overflow: hidden; text-overflow: ellipsis; }
+.wide .mini .item.cur { background: var(--selection); color: var(--text); font-weight: 600; }
+.wide .mini .item.read .t { color: var(--muted); }
+.wide .reader .chap { color: var(--accent-ink); }
+.wide .reader h3 { margin: 4px 0 8px; font: 600 15px/1.35 var(--font-sans); }
+.wide .reader .summary { font-size: 13px; line-height: 1.55; color: var(--text); }
+.wide .reader .prose { margin-top: 10px; font-size: 12.5px; line-height: 1.65; color: var(--text-2); }
+.wide .reader .refs { margin-top: 12px; }
+
+/* Marker card in today's diff */
+.marker { display: flex; align-items: center; gap: 8px; margin: 4px 12px; padding: 6px 10px; border-radius: 6px; background: rgb(61 135 245 / .12); font: 600 12px/1.5 var(--font-sans); white-space: normal; }
+.marker .lab { flex: none; white-space: nowrap; padding: 1px 6px; border-radius: 4px; background: var(--accent); color: #fff; font-size: 11px; }
+
+.notes { width: min(1200px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.notes div { padding: 12px 14px; border-radius: 10px; background: var(--popover-bg); border: 1px solid var(--border); color: var(--text-2); font-size: 12.5px; line-height: 1.55; }
+.notes b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="mock-controls" role="toolbar">
+  <span>Variante</span>
+  <button data-v="today">Aujourd'hui</button>
+  <button data-v="A">A · Sommaire + carte</button>
+  <button data-v="B">B · Accordéon</button>
+  <button data-v="C">C · Aéré</button>
+  <button data-v="D">D · Large</button>
+  <i class="sep"></i>
+  <button data-theme-btn="dark">Sombre</button>
+  <button data-theme-btn="light">Clair</button>
+</div>
+<p class="caption" id="caption"></p>
+<div class="window">
+  <div class="titlebar">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <span class="repo">diffdesk <span>/ walkthrough/04-generate</span></span>
+    <div class="compare"><span>walkthrough/03-panel</span><span class="arrow">→</span><span>walkthrough/04-generate</span><i class="sep"></i><span class="commit">+ working tree</span></div>
+    <div class="actions"><span class="icon-btn on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M10 2.5v11"/></svg></span></div>
+  </div>
+  <aside class="side">
+    <div class="side-head">Files <span class="spacer"></span><span class="count">31</span></div>
+    <div class="tree">
+      <div class="row" style="--d:0"><span class="name">go/internal/app</span></div>
+      <div class="row" style="--d:1"><span class="name">runtime.go</span><span class="st M">M</span></div>
+      <div class="row" style="--d:1"><span class="name">server.go</span><span class="st M">M</span></div>
+      <div class="row" style="--d:1"><span class="name">walkthrough_cli.go</span><span class="st M">M</span></div>
+      <div class="row sel" style="--d:1"><span class="name">walkthrough_generate.go</span><span class="st A">A</span></div>
+      <div class="row" style="--d:1"><span class="name">walkthrough_generate_test.go</span><span class="st A">A</span></div>
+      <div class="row" style="--d:0"><span class="name">web/src</span></div>
+      <div class="row" style="--d:1"><span class="name">App.tsx</span><span class="st M">M</span></div>
+      <div class="row" style="--d:1"><span class="name">GenerateWalkthrough.tsx</span><span class="st A">A</span></div>
+      <div class="row" style="--d:1"><span class="name">SettingsWindow.tsx</span><span class="st M">M</span></div>
+      <div class="row" style="--d:1"><span class="name">WalkthroughPanel.tsx</span><span class="st M">M</span></div>
+      <div class="row" style="--d:1"><span class="name">desktopSettings.ts</span><span class="st M">M</span></div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="diff">
+      <div class="card">
+        <div class="card-head"><span class="path"><span>go/internal/app/</span>walkthrough_generate.go</span><span class="stats"><span class="a">+212</span> <span class="d">−0</span></span><span class="viewed">Viewed</span></div>
+        <div id="in-diff"></div>
+        <div class="sepline"><span class="h">@@ -0,0 +95,17 @@ func (g *walkthroughGenerations) start(…)</span></div>
+        <div class="hunk" id="hunk">
+          <div class="ln add"><i>95</i><b>+</b>func (g *walkthroughGenerations) start(review *Review, agentID string, env []string, dir string) error {</div>
+          <div class="ln add"><i>96</i><b>+</b>	agent, ok := findAgent(agentID)</div>
+          <div class="ln add"><i>97</i><b>+</b>	if !ok {</div>
+          <div class="ln add"><i>98</i><b>+</b>		return fmt.Errorf("Unknown agent %q", agentID)</div>
+          <div class="ln add"><i>99</i><b>+</b>	}</div>
+          <div class="ln add"><i>100</i><b>+</b>	command := lookIn(environmentValue(env, "PATH"), agent.Command)</div>
+          <div class="ln add"><i>101</i><b>+</b>	if command == "" {</div>
+          <div class="ln add"><i>102</i><b>+</b>		return fmt.Errorf("%s is not installed: %s is not on your login shell's PATH", agent.Label, agent.Command)</div>
+          <div class="ln add"><i>103</i><b>+</b>	}</div>
+          <div class="ln add"><i>104</i><b>+</b>	hunks := review.hunks()</div>
+          <div class="ln add"><i>105</i><b>+</b>	if len(hunks) == 0 {</div>
+          <div class="ln add"><i>106</i><b>+</b>		return errors.New("There is nothing to walk through: the diff is empty")</div>
+          <div class="ln add"><i>107</i><b>+</b>	}</div>
+          <div class="ln add"><i>108</i><b>+</b>	prompt := generationPrompt(review, hunks)</div>
+          <div class="ln add"><i>109</i><b>+</b>	if len(prompt) &gt; maxGenerationPrompt {</div>
+          <div class="ln add"><i>110</i><b>+</b>		return fmt.Errorf("This diff is too large to send: %d KB, %d KB at most", len(prompt)/1024, maxGenerationPrompt/1024)</div>
+          <div class="ln add"><i>111</i><b>+</b>	}</div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <aside class="panel" id="panel">
+    <div class="resize" id="resize" hidden></div>
+    <div class="panel-tabs">
+      <button>Comments <span class="count">0</span></button>
+      <button class="on">Walkthrough</button>
+      <button>Symbol</button>
+      <span class="spacer"></span>
+      <span class="icon-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+    </div>
+    <div class="panel-body" id="body"></div>
+    <div class="panel-foot" id="foot"></div>
+  </aside>
+</div>
+<div class="notes" id="notes"></div>
+
+<script>
+const md = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>')
+const W = {
+  title: 'Générer un walkthrough avec Claude Code ou Codex',
+  focus: "Vérifier d'abord comment Go lance le CLI de l'agent : arguments sans outil d'écriture (`--tools \"\"`, `--safe-mode`, `--sandbox read-only`), groupe de processus tué à l'annulation, et réponse validée comme `walkthrough set` avant de remplacer le walkthrough existant.",
+  author: 'Claude Code · claude-opus-5-5', date: '13 déc. 2026', range: 'walkthrough/03-panel..walkthrough/04-generate',
+  chapters: [
+    { title: 'Serveur Go', stops: [
+      { title: "Lancer l'agent en arrière-plan, une génération par branche", hunks: ['walkthrough_generate.go#1'],
+        summary: "Un nouveau type `walkthroughGenerations` démarre le CLI de l'agent choisi, suit son état, l'annule et valide sa réponse avant de l'enregistrer.",
+        prose: "`start` refuse un agent inconnu, absent du PATH du shell de login, une diff vide ou un prompt de plus de 512 Ko, puis lance `run` dans une goroutine avec un délai de 10 minutes. `run` construit les arguments selon l'agent, place le processus dans son propre groupe et tue tout le groupe à l'annulation. Pour Claude, l'auteur stocké reprend le modèle si `modelUsage` n'en cite qu'un ; pour Codex, la réponse est lue dans le fichier `--output-last-message`. `saveGenerated` extrait le texte entre la première `{` et la dernière `}`, puis le valide comme `set`. Un échec reste visible dans `status` jusqu'à un `cancel`, alors qu'un succès est retiré aussitôt." },
+      { title: "Partager la liste des hunks et l'enregistrement avec `set`", hunks: ['walkthrough_cli.go#1', '#2', '#3', '#4'],
+        summary: "`listHunks` et `saveWalkthrough` sont extraits des commandes existantes pour que la génération envoie le même texte que `walkthrough hunks --code`." },
+      { title: 'Route `walkthrough/generate` et câblage du runtime', hunks: ['server.go#1', '#2', '#3', 'runtime.go#1', '#2', '#3'],
+        summary: 'La route expose les générations à la page via GET pour l\'état, POST pour démarrer et DELETE pour annuler.' },
+      { title: 'Tests avec de faux CLIs', hunks: ['walkthrough_generate_test.go#1'],
+        summary: 'Des scripts shell nommés `claude` et `codex` vérifient le prompt envoyé, l\'auteur stocké et le rejet d\'une réponse invalide.' },
+    ] },
+    { title: 'Interface', stops: [
+      { title: "Choisir l'agent dans les réglages", hunks: ['desktopSettings.ts#1–5', 'SettingsWindow.tsx#1–5'], summary: 'Un réglage bêta `walkthroughAgent`, désactivé par défaut, s\'ajoute dans un nouveau volet Walkthrough.' },
+      { title: 'Hook de génération et feuille Generate Walkthrough', hunks: ['GenerateWalkthrough.tsx#1'], summary: '`useWalkthroughGeneration` appelle la route et interroge l\'état chaque seconde pendant la génération.' },
+      { title: "Points d'entrée dans le panneau et la palette", hunks: ['App.tsx#1–8', 'WalkthroughPanel.tsx#1–4'], summary: '`App` ouvre la feuille depuis la commande `generate-walkthrough` ou depuis le panneau Walkthrough.' },
+      { title: 'Test de bout en bout', hunks: ['walkthrough.ts#1', '#2'], summary: 'Le harnais place un faux `claude` dans le PATH et génère depuis le panneau.' },
+    ] },
+    { title: 'Documentation', stops: [
+      { title: 'Documenter la génération et ses limites', hunks: ['walkthrough.md#1', 'CHANGELOG.md#1'], summary: 'Le changelog, le guide et le README Go décrivent la génération.' },
+    ] },
+  ],
+}
+const all = W.chapters.flatMap((c, ci) => c.stops.map((s) => ({ ...s, chapter: c.title })))
+all.forEach((s, i) => (s.n = i + 1))
+const CUR = 0, READ = new Set([])
+const state = (s) => (s.n - 1 === CUR ? 'cur' : READ.has(s.n) ? 'read' : '')
+const refs = (s) => `<div class="refs">${s.hunks.map((h) => `<span class="ref">${h}</span>`).join('')}</div>`
+const chevL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3L5 8l5 5"/></svg>'
+const chevR = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg>'
+const nav = `<div class="nav"><span class="icon-btn">${chevL}</span><span class="icon-btn">${chevR}</span></div>`
+const foot = `<span>0/9 lues</span><div class="bar"><i style="width:0"></i></div>${nav}`
+const byChapter = (render) => W.chapters.map((c) => `<div class="chap">${c.title}</div>` + all.filter((s) => s.chapter === c.title).map(render).join('')).join('')
+
+const V = {
+  today: {
+    caption: "Ce que fait le build : tout dans le panneau, le résumé de chaque étape toujours affiché, le détail de l'étape courante en plus. Dans le diff, une simple étiquette « Stop 1 of 9 ».",
+    width: 336,
+    body: () => `<div class="today"><div class="wt-head"><p class="wt-title">${W.title}</p><p class="wt-focus">${md(W.focus)}</p><p class="wt-meta">By ${W.author} · ${W.date} · ${W.range} <span class="link">Generate again…</span></p></div>` +
+      byChapter((s) => `<div class="stop ${state(s)}"><span class="num">${s.n}</span><div><div class="t">${md(s.title)}</div><div class="s">${md(s.summary)}</div>${state(s) === 'cur' && s.prose ? `<div class="prose">${md(s.prose)}</div>${refs(s)}` : ''}</div></div>`) + '</div>',
+    diff: () => `<div class="marker"><span class="lab">Stop 1 of 9</span>${md(all[0].title)}</div>`,
+    notes: ['<b>Ce qui gêne.</b> Neuf résumés et un long détail ont le même poids : l\'œil ne sait pas où se poser, et le texte est à 300 px du code qu\'il décrit.', '<b>Repère.</b> Sert de point de comparaison pour A à D.'],
+  },
+  A: {
+    caption: "A · Le panneau devient un sommaire : une ligne par étape, l'étape courante surlignée, les lues grisées. L'explication (résumé, détail, hunks) passe dans une carte au-dessus du code, là où on lit. n / p avancent, la carte suit.",
+    width: 300,
+    body: () => `<div class="toc"><div class="wt-head"><p class="wt-title">${W.title}</p><p class="wt-focus">${md(W.focus)}</p><div class="wt-meta"><span>${W.author}</span><span class="spacer"></span><span class="link">Generate again…</span></div></div>` +
+      byChapter((s) => `<div class="item ${state(s)}"><span class="num">${s.n}</span><span class="t">${md(s.title).replace(/<\/?code>/g, '')}</span><span class="c">${s.hunks.length}</span></div>`) + '</div>',
+    diff: () => { const s = all[CUR]; return `<div class="stop-card"><div class="top"><span class="pill">Étape ${s.n} / 9</span><span>${s.chapter}</span><span class="spacer"></span><kbd>p</kbd><kbd>n</kbd>${nav}</div><h3>${md(s.title)}</h3><p class="summary">${md(s.summary)}</p><p class="prose">${md(s.prose)}</p>${refs(s)}</div>` },
+    notes: ['<b>Pour.</b> On lit l\'explication à côté du code, sans aller-retour ; le sommaire tient sur un écran, même à 14 étapes.', '<b>Contre.</b> La carte occupe de la hauteur dans le diff ; il faudra la replier quand on lit le code (clic sur l\'étiquette).'],
+  },
+  B: {
+    caption: "B · Accordéon : le panneau garde tout, mais seule l'étape courante est dépliée (résumé, détail, hunks, navigation). Les autres tiennent sur une ligne. Le diff garde l'étiquette d'aujourd'hui.",
+    width: 336,
+    body: () => `<div class="acc"><div class="wt-head"><p class="wt-title">${W.title}</p><p class="wt-meta">${W.author} · <span class="link">Generate again…</span></p></div>` +
+      byChapter((s) => state(s) === 'cur'
+        ? `<div class="open"><div class="head"><span class="num" style="background:var(--accent);color:#fff">${s.n}</span><div class="t">${md(s.title)}</div></div><p class="summary">${md(s.summary)}</p><p class="prose">${md(s.prose)}</p>${refs(s)}<div class="foot"><span>${s.hunks.length} hunk</span><span class="spacer"></span>${nav}</div></div>`
+        : `<div class="row2 ${state(s)}"><span class="num">${s.n}</span><span class="t">${md(s.title).replace(/<\/?code>/g, '')}</span><span class="chev">${chevR}</span></div>`) + '</div>',
+    diff: () => `<div class="marker"><span class="lab">Étape 1 / 9</span>${md(all[0].title)}</div>`,
+    notes: ['<b>Pour.</b> Changement le plus petit : un seul bloc de texte visible, le reste se scanne.', '<b>Contre.</b> Le texte reste loin du code, et le détail long reste à l\'étroit dans 336 px. Le focus (« Vérifier d\'abord… ») disparaît du haut.'],
+  },
+  C: {
+    caption: "C · On garde la structure actuelle, mais on l'aère : en-tête sur plusieurs lignes, chapitres séparés, résumés coupés à deux lignes sauf l'étape courante, détail séparé par un filet et en plus petit.",
+    width: 336,
+    body: () => `<div class="airy"><div class="wt-head"><p class="wt-title">${W.title}</p><p class="wt-focus">${md(W.focus)}</p><div class="wt-meta"><span>${W.author} · ${W.date}</span><span>${W.range}</span><span class="link">Generate again…</span></div></div>` +
+      byChapter((s) => `<div class="stop ${state(s)}"><span class="num">${s.n}</span><div><div class="t">${md(s.title)}</div><div class="s">${md(s.summary)}</div>${state(s) === 'cur' && s.prose ? `<div class="prose">${md(s.prose)}</div>${refs(s)}` : ''}</div></div>`) + '</div>',
+    diff: () => `<div class="marker"><span class="lab">Stop 1 of 9</span>${md(all[0].title)}</div>`,
+    notes: ['<b>Pour.</b> Pas de nouveau concept, seulement de la typographie : livrable en une PR courte.', '<b>Contre.</b> Plus long à faire défiler qu\'aujourd\'hui ; ne règle pas la distance entre texte et code.'],
+  },
+  D: {
+    caption: "D · Panneau large et redimensionnable (poignée à gauche) : un mini-sommaire en colonne, et l'étape courante lue comme une page, avec une vraie largeur de texte. Le diff se resserre d'autant.",
+    width: 560,
+    body: () => `<div class="wide"><div class="wt-head"><p class="wt-title">${W.title}</p><p class="wt-focus">${md(W.focus)}</p><p class="wt-meta">${W.author} · ${W.date} · <span class="link">Generate again…</span></p></div><div class="cols"><div class="mini">` +
+      byChapter((s) => `<div class="item ${state(s)}"><span class="num">${s.n}</span><span class="t">${md(s.title).replace(/<\/?code>/g, '')}</span></div>`) +
+      `</div><div class="reader">${(() => { const s = all[CUR]; return `<div class="chap">${s.chapter} · étape ${s.n} / 9</div><h3>${md(s.title)}</h3><p class="summary">${md(s.summary)}</p><p class="prose">${md(s.prose)}</p>${refs(s)}` })()}</div></div></div>`,
+    diff: () => `<div class="marker"><span class="lab">Étape 1 / 9</span>${md(all[0].title)}</div>`,
+    notes: ['<b>Pour.</b> Le texte respire, la navigation reste visible, on garde tout dans le panneau.', '<b>Contre.</b> Le diff perd ~220 px : sur un écran de portable, le code passe à la ligne ou défile de côté.'],
+  },
+}
+const params = new URLSearchParams(location.hash.slice(1))
+let variant = params.get('v') || 'A', theme = params.get('t') || 'dark'
+function render() {
+  const v = V[variant]
+  document.documentElement.dataset.theme = theme
+  document.getElementById('caption').textContent = v.caption
+  document.getElementById('panel').style.setProperty('--panel-w', v.width + 'px')
+  document.getElementById('resize').hidden = variant !== 'D'
+  document.getElementById('body').innerHTML = v.body()
+  document.getElementById('in-diff').innerHTML = v.diff()
+  document.getElementById('foot').innerHTML = foot
+  document.getElementById('notes').innerHTML = v.notes.map((n) => `<div>${n}</div>`).join('')
+  document.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === variant))
+  document.querySelectorAll('[data-theme-btn]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeBtn === theme))
+  location.hash = `v=${variant}&t=${theme}`
+}
+document.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { variant = b.dataset.v; render() }))
+document.querySelectorAll('[data-theme-btn]').forEach((b) => b.addEventListener('click', () => { theme = b.dataset.themeBtn; render() }))
+addEventListener('keydown', (e) => { const k = ['today', 'A', 'B', 'C', 'D'][Number(e.key)]; if (k) { variant = k; render() } })
+render()
+</script>
+</body>
+</html>

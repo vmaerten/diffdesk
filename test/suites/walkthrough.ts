@@ -54,8 +54,14 @@ export default {
       page.$eval(`${PANEL} [aria-current="step"] .walkthrough-stop-title`, (title) =>
         title.textContent?.trim(),
       )
+    /** Each marker's label and title, without the card's text and buttons. */
     const markers = () =>
-      page.$$eval('.walkthrough-marker', (cards) => cards.map((card) => card.textContent))
+      page.$$eval('.walkthrough-marker', (cards) =>
+        cards.map(
+          (card) =>
+            `${card.querySelector('.walkthrough-marker-label')?.textContent}${card.querySelector('.walkthrough-marker-title')?.textContent}`,
+        ),
+      )
 
     await load()
     const { commentBranch } = await payload()
@@ -101,8 +107,8 @@ export default {
       PANEL,
     )
     check(
-      'n moves to the next stop and opens its prose',
-      (await page.$eval(`${PANEL} .walkthrough-prose`, (prose) => prose.innerHTML)) ===
+      'n moves to the next stop and shows its prose above its code',
+      (await page.$eval('.walkthrough-card .walkthrough-prose', (prose) => prose.innerHTML)) ===
         'Read <code>cache.ts</code> first.',
     )
     await page.waitForFunction(
@@ -116,6 +122,7 @@ export default {
       'its hunks are marked in place of the first stop’s',
       !(await markers()).some((text) => text?.includes('Stop 1')),
     )
+    check('one card carries the stop’s text', (await page.$$('.walkthrough-card')).length === 1)
     const stored = await poll(
       async () => JSON.parse(readFileSync(file, 'utf8')) as { read?: number[] },
       (saved) => saved.read?.length === 1,
@@ -126,6 +133,20 @@ export default {
     check(
       'p goes back',
       (await poll(current, (title) => title === 'Engine grows')) === 'Engine grows',
+    )
+    // The card is re-rendered as the diff scrolls to it: click it once it says stop 1.
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.walkthrough-card .walkthrough-marker-label')?.textContent ===
+        'Stop 1 of 2',
+      { timeout: 5_000 },
+    )
+    await page.$eval('.walkthrough-card [aria-label="Next stop"]', (button) =>
+      (button as HTMLButtonElement).click(),
+    )
+    check(
+      'the card steps as n does',
+      (await poll(current, (title) => title === 'A cache')) === 'A cache',
     )
 
     await page.reload({ waitUntil: 'networkidle0' })
