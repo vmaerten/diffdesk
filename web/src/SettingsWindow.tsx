@@ -31,6 +31,7 @@ import {
 } from './codeIntelligence.ts'
 import type { GitHubAccount, LanguageStatus } from '../../src/types.ts'
 import InstallServer, { installNote } from './InstallServer.tsx'
+import AgentSkills from './AgentSkills.tsx'
 import desktopStyles from './desktop.css?inline'
 import { copyDebugLogs, debugLog } from './debugLog.ts'
 import { startDebugActions } from './debugActions.ts'
@@ -191,9 +192,15 @@ const PANES: { id: Pane; label: string; icon: ReactNode }[] = [
   },
 ]
 
-/** About Diffdesk opens the window on its pane: in the URL, or by event once it is open. */
-const initialPane = (): Pane =>
-  new URLSearchParams(location.search).get('pane') === 'about' ? 'about' : 'appearance'
+/** Panes Go opens the window on: About Diffdesk, and Install Agent Skill… for Agent. */
+const openable = (pane: string | null): pane is 'about' | 'agent' =>
+  pane === 'about' || pane === 'agent'
+
+/** The pane Go asked for, in the URL; once the window is open, it asks by event. */
+const initialPane = (): Pane => {
+  const pane = new URLSearchParams(location.search).get('pane')
+  return openable(pane) ? pane : 'appearance'
+}
 
 /** A missing family renders in its fallback, so its glyphs measure the same. */
 function installed(font: string): boolean {
@@ -258,7 +265,7 @@ export default function SettingsWindow() {
   useEffect(
     () =>
       window.runtime?.EventsOn<string>('desktop:settings-pane', (next) => {
-        if (next === 'about') setPane('about')
+        if (openable(next)) setPane(next)
       }),
     [],
   )
@@ -313,7 +320,12 @@ export default function SettingsWindow() {
           <IntelligencePane settings={settings} onChange={change} />
         )}
         {settings && pane === 'github' && <GitHubPane settings={settings} onChange={change} />}
-        {settings && pane === 'agent' && <AgentPane settings={settings} onChange={change} />}
+        {settings && pane === 'agent' && (
+          <>
+            <AgentPane settings={settings} onChange={change} />
+            <AgentSkills onError={setError} />
+          </>
+        )}
         {pane === 'about' && <AboutPane onError={setError} />}
       </main>
     </div>

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import type { SavedView } from '../web/src/savedView.ts'
 import type { UpdateSnapshot } from '../web/src/updates.ts'
+import type { SkillStatus } from '../web/src/skills.ts'
 
 export interface DesktopTab {
   id: string
@@ -41,8 +42,34 @@ export function simulateDesktopRuntime(given: DesktopTab[] | null, bridgeSource:
     message: '',
     retry: '',
   }
+  // No agent is found unless a suite says so, so the first-launch sheet stays away.
+  const skills = (): SkillStatus[] =>
+    JSON.parse(localStorage.getItem('desktopFixture.skills') ?? 'null') ??
+    [
+      ['claude', 'Claude Code', '.claude'],
+      ['codex', 'Codex', '.codex'],
+    ].map(([id, label, dir]) => ({
+      id,
+      label,
+      path: `~/${dir}/skills/diffdesk`,
+      found: false,
+      state: 'missing',
+    }))
+  const setSkill = (id: string, skillState: SkillStatus['state']) => {
+    const next = skills().map((agent) =>
+      agent.id === id ? { ...agent, state: skillState } : agent,
+    )
+    localStorage.setItem('desktopFixture.skills', JSON.stringify(next))
+    return next
+  }
   const fixture = {
     clipboard: '',
+    /** What SkillStatus reports from now on, across reloads; null brings the default back. */
+    setSkills: (list: SkillStatus[] | null) => {
+      if (list) localStorage.setItem('desktopFixture.skills', JSON.stringify(list))
+      else localStorage.removeItem('desktopFixture.skills')
+    },
+    agentSettingsOpened: 0,
     get settings() {
       return localStorage.getItem('desktopFixture.settings') ?? ''
     },
@@ -132,6 +159,21 @@ export function simulateDesktopRuntime(given: DesktopTab[] | null, bridgeSource:
           fixture.links.push(name)
         },
         Build: async () => ({ version: '1.2.3', commit: 'abc1234', buildDate: '' }),
+        SkillStatus: async () => skills(),
+        InstallSkill: async (id) => {
+          const agent = skills().find((entry) => entry.id === id)
+          if (!agent || agent.state === 'edited') throw new Error(`cannot install for ${id}`)
+          return setSkill(id, 'installed')
+        },
+        RemoveSkill: async (id) => {
+          if (skills().find((entry) => entry.id === id)?.state === 'edited')
+            throw new Error(`${id}'s skill is the user's`)
+          return setSkill(id, 'missing')
+        },
+        SkillDocument: async () => '---\nname: diffdesk\n---\n\n# Diffdesk\n',
+        OpenAgentSettings: async () => {
+          fixture.agentSettingsOpened += 1
+        },
         SaveTabView: async (id: string, raw: string) => {
           fixture.savedViews[id] = JSON.parse(raw)
         },

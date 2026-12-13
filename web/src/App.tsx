@@ -961,6 +961,7 @@ export default function App({
       'reset-viewed': viewedCount > 0,
       'copy-comments': reviewCount > 0,
       'send-comments': agentsFound && unsent.length > 0,
+      'install-skill': !!window.go,
       'check-updates':
         !!window.go && !['checking', 'installing', 'restarting'].includes(update.status),
       'install-update': update.status === 'available',

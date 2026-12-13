@@ -39,6 +39,12 @@ A remark about a whole file goes through the comment button in its header, **Com
 
 `diffdesk comments` exports the reviewed branch's open comments on files in the selected comparison, including untracked files in working-tree reviews. It prints the same text as Copy; add `--code` to quote every comment's current lines, `--json` for structured output, `--all` to include resolved comments, or a revision argument to review another target. It prints without opening the window; its file scope can be narrower than the panel's.
 
+### Teach your agent Diffdesk
+
+The Diffdesk skill teaches Claude Code and Codex to open their branch in Diffdesk when you ask, and to work through your comments on their own: they read `diffdesk comments`, make the changes and answer each comment with `diffdesk comments reply`, resolving what they did, without Copy all. Ask in your words, such as “show me this in Diffdesk” or “go through my review”, or call it by name: `/diffdesk` in Claude Code, `$diffdesk` in Codex. It also points them to `diffdesk walkthrough guide` when you ask for a walkthrough.
+
+The first launch that finds an agent offers it once; **Settings → Agent** installs or removes it for each agent, and **Install Agent Skill…** in the command palette opens that pane. Diffdesk writes `~/.claude/skills/diffdesk/SKILL.md` and `~/.codex/skills/diffdesk/SKILL.md` and rewrites them when it updates; a file you edited, recognised by the missing `Installed by Diffdesk` line, is yours and stays as you left it. In Codex's sandbox, `.git` is read-only, so Codex asks you before running a `diffdesk` command that writes there.
+
 ### Ask the agent
 
 With an agent chosen under **Settings → Agent**, the composer offers **Ask** (`Option+Cmd+Return`) beside **Comment**: the agent reads the selected lines, their file's hunks and the walkthrough, may look around the checkout but never change it, and answers in the thread in a few lines, its `path:line` references linking into the diff. Claude Code answers with the model picked in the composer, Sonnet unless you change it; **Stop** ends the run. **Ask a follow-up** continues the thread. A question is not a comment: Copy, **Send** and `diffdesk comments` leave it out and the counters skip it, until **Make it a comment** in its ⋯ menu turns it into one, answer included.
