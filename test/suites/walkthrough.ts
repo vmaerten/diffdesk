@@ -1,11 +1,11 @@
-import { readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync, realpathSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 import type { KeyInput } from 'puppeteer-core'
 
 import type { DiffPayload } from '../../src/types.ts'
 import { installDesktopRuntime } from '../desktopRuntime.ts'
-import { poll, type Suite } from '../harness.ts'
+import { agentHome, poll, type Suite } from '../harness.ts'
 
 const PANEL = '.walkthrough-panel:not([hidden])'
 
@@ -187,8 +187,38 @@ export default {
     await settings.click('select[aria-label="Agent"]')
     await settings.close()
     await page.bringToFront()
+    // The conversation that wrote the change, as Claude Code keeps it.
+    const transcript = join(agentHome, '.claude', 'projects', 'walkthrough', 's1.jsonl')
+    mkdirSync(dirname(transcript), { recursive: true })
+    const cwd = realpathSync(repoPath)
+    writeFileSync(
+      transcript,
+      [
+        { type: 'user', cwd, sessionId: 's1', message: { content: 'Grow the engine' } },
+        { type: 'ai-title', aiTitle: 'Engine growth', sessionId: 's1' },
+      ]
+        .map((line) => JSON.stringify(line))
+        .join('\n'),
+    )
     await page.waitForSelector(`${PANEL} .walkthrough-meta .link-button`, { timeout: 5_000 })
     await page.click(`${PANEL} .walkthrough-meta .link-button`)
+    await page.waitForSelector('.generate-sheet select[aria-label="Conversation"]', {
+      timeout: 10_000,
+    })
+    check(
+      'Generate offers the conversation that worked in the checkout',
+      (await page.$eval('.generate-session', (field) => field.textContent))?.startsWith(
+        'ConversationEngine growthNone: send the diff aloneClaude Code · ',
+      ),
+    )
+    check(
+      'the sheet says the conversation goes along',
+      (await page.$eval('.generate-sheet', (sheet) => sheet.textContent)).includes(
+        'The diff and that conversation’s messages, without tool output, go to Claude Code’s provider',
+      ),
+    )
+    // None sends the diff alone; the check below reads the sheet then.
+    await page.select('.generate-sheet select[aria-label="Conversation"]', '')
     // Enabled once Go has found claude on the PATH.
     await page.waitForSelector('.generate-sheet[open] footer .button.primary:not([disabled])')
     check(
@@ -203,15 +233,16 @@ export default {
         'It follows your instructions from Settings → Agent.',
       ),
     )
+    await page.select('.generate-sheet select[aria-label="Conversation"]', 'claude:s1')
     const sent = page.waitForRequest(
       (request) =>
         request.url().includes('/api/walkthrough/generate') && request.method() === 'POST',
     )
     await page.click('.generate-sheet footer .button.primary')
     check(
-      'Generate sends the instructions with the agent',
+      'Generate sends the instructions and the conversation with the agent',
       (await sent).postData() ===
-        JSON.stringify({ agent: 'claude', instructions: 'Write in French.' }),
+        JSON.stringify({ agent: 'claude', instructions: 'Write in French.', session: 'claude:s1' }),
     )
     await page.waitForFunction(
       (panel) =>

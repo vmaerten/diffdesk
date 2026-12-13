@@ -1137,7 +1137,8 @@ export default function App({
           deletions={data.totals.deletions}
           replaces={walkthrough !== null}
           instructed={walkthroughInstructions.trim() !== ''}
-          onGenerate={() => generation.start(codingAgent, walkthroughInstructions)}
+          sessions={generation.sessions}
+          onGenerate={(session) => generation.start(codingAgent, walkthroughInstructions, session)}
           onCancel={generation.cancel}
           onClose={() => setGenerating(false)}
         />

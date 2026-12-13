@@ -11,6 +11,7 @@
 - Teach your agent Diffdesk: a skill for Claude Code and Codex lets them open their branch in Diffdesk when you ask and work through your comments with `diffdesk comments`, without Copy all. The first launch that finds an agent offers it once; **Settings → Agent** installs or removes it, and Diffdesk keeps it up to date, leaving a file you edited alone. ([#370](https://github.com/vmaerten/diffdesk/pull/370), [#371](https://github.com/vmaerten/diffdesk/pull/371))
 - Tell the agent how to write walkthroughs: **Instructions** under **Settings → Agent**, such as *Write in French*, go with every **Generate Walkthrough…**, after the guide's rules, which still win. ([#374](https://github.com/vmaerten/diffdesk/pull/374))
 - See how risky a change is before reading it: a walkthrough can carry a risk level, from low to critical, and up to five facts such as *Adds a database migration*, shown under its title; `diffdesk walkthrough guide` tells agents to state only what the diff shows. ([#376](https://github.com/vmaerten/diffdesk/pull/376))
+- Give the walkthrough the conversation that wrote the change: **Generate Walkthrough…** offers the Claude Code and Codex conversations that worked in the checkout, read from their transcripts on your Mac, the latest picked, so the tour can say why and not only what. Only the messages you and the agent wrote are sent; **None** sends the diff alone. ([#377](https://github.com/vmaerten/diffdesk/pull/377), [#378](https://github.com/vmaerten/diffdesk/pull/378))
 
 ### 🐛 Fixes
 

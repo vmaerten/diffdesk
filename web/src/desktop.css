@@ -2988,6 +2988,21 @@ button.stack-branch:focus-visible::after {
   color: var(--danger);
   font-size: 12px;
 }
+.generate-session {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+.generate-session > span {
+  font-weight: 600;
+}
+.generate-session select {
+  width: 100%;
+}
+.generate-session small {
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
 .generate-sheet code {
   font: 11.5px var(--mono);
 }
