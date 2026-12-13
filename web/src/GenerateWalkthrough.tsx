@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import DesktopSheet from './DesktopSheet.tsx'
-import { WALKTHROUGH_AGENT_LABELS, type WalkthroughAgent } from './desktopSettings.ts'
+import { CODING_AGENT_LABELS, type CodingAgent } from './desktopSettings.ts'
 import type { GenerationStatus } from '../../src/types.ts'
 
 type Method = 'GET' | 'POST' | 'DELETE'
@@ -77,7 +77,7 @@ export default function GenerateWalkthrough({
   onCancel,
   onClose,
 }: {
-  agent: Exclude<WalkthroughAgent, 'off'>
+  agent: Exclude<CodingAgent, 'off'>
   status: GenerationStatus | null
   error: string | null
   files: number
@@ -89,7 +89,7 @@ export default function GenerateWalkthrough({
   onClose: () => void
 }) {
   const found = status?.agents.find((entry) => entry.id === agent)
-  const label = WALKTHROUGH_AGENT_LABELS[agent]
+  const label = CODING_AGENT_LABELS[agent]
   const failed = status?.failed
   let action = (
     <button type="button" className="button primary" disabled={!found?.found} onClick={onGenerate}>

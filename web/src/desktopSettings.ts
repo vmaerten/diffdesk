@@ -19,10 +19,10 @@ export const LANGUAGE_SERVERS = {
 } as const satisfies Record<string, readonly string[]>
 export type LanguageId = keyof typeof LANGUAGE_SERVERS
 
-/** The agent CLIs Generate Walkthrough can run, by the IDs Go knows them by. */
-export const WALKTHROUGH_AGENTS = ['off', 'claude', 'codex'] as const
-export type WalkthroughAgent = (typeof WALKTHROUGH_AGENTS)[number]
-export const WALKTHROUGH_AGENT_LABELS: Record<WalkthroughAgent, string> = {
+/** The agent CLIs Generate Walkthrough and Ask can run, by the IDs Go knows them by. */
+export const CODING_AGENTS = ['off', 'claude', 'codex'] as const
+export type CodingAgent = (typeof CODING_AGENTS)[number]
+export const CODING_AGENT_LABELS: Record<CodingAgent, string> = {
   off: 'Off',
   claude: 'Claude Code',
   codex: 'Codex',
@@ -47,8 +47,8 @@ export interface DesktopSettings extends AppearanceSettings {
   /** Through the GitHub CLI, when it is installed and signed in. */
   showPullRequests: boolean
   pullRequestPlace: PullRequestPlace
-  /** Beta: the agent Generate Walkthrough sends the diff to. */
-  walkthroughAgent: WalkthroughAgent
+  /** Beta: the agent that writes walkthroughs and answers questions. */
+  codingAgent: CodingAgent
 }
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
@@ -71,7 +71,7 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   },
   showPullRequests: true,
   pullRequestPlace: 'title-bar',
-  walkthroughAgent: 'off',
+  codingAgent: 'off',
 }
 
 const APPEARANCES: readonly Appearance[] = ['system', 'light', 'dark']
@@ -107,7 +107,7 @@ export function readSettings(raw: string): DesktopSettings {
     languageServers,
     showPullRequests,
     pullRequestPlace,
-    walkthroughAgent,
+    codingAgent,
   } = stored
   const servers = (
     languageServers && typeof languageServers === 'object' ? languageServers : {}
@@ -145,9 +145,8 @@ export function readSettings(raw: string): DesktopSettings {
     pullRequestPlace:
       PULL_REQUEST_PLACES.find((value) => value === pullRequestPlace) ??
       DEFAULT_SETTINGS.pullRequestPlace,
-    walkthroughAgent:
-      WALKTHROUGH_AGENTS.find((value) => value === walkthroughAgent) ??
-      DEFAULT_SETTINGS.walkthroughAgent,
+    codingAgent:
+      CODING_AGENTS.find((value) => value === codingAgent) ?? DEFAULT_SETTINGS.codingAgent,
   }
 }
 

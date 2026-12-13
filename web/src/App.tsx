@@ -32,7 +32,7 @@ import { untrackedToggleable, workingTreeToggleable } from './ScopeControls.tsx'
 import DesktopToolbar from './DesktopToolbar.tsx'
 import ReviewFooter from './ReviewFooter.tsx'
 import { usePullRequest } from './PullRequestPill.tsx'
-import type { PullRequestPlace, WalkthroughAgent } from './desktopSettings.ts'
+import type { PullRequestPlace, CodingAgent } from './desktopSettings.ts'
 import { layerTarget, neighbourLayer } from './StackPicker.tsx'
 import { DesktopSidebarFoot, DesktopSidebarHead } from './DesktopSidebar.tsx'
 import FileTree, { type FileTreeHandle } from './FileTree.tsx'
@@ -111,7 +111,7 @@ export default function App({
   codeIntelligenceEnabled = false,
   symbolPanel = false,
   pullRequests = null,
-  walkthroughAgent = null,
+  codingAgent = null,
 }: {
   savedView?: SavedView
   viewHandle?: Ref<SavedViewHandle>
@@ -140,7 +140,7 @@ export default function App({
   /** Where to show the reviewed branch's GitHub pull request; null shows none. */
   pullRequests?: PullRequestPlace | null
   /** The agent CLI Generate Walkthrough runs; null leaves walkthroughs to `diffdesk walkthrough set`. */
-  walkthroughAgent?: Exclude<WalkthroughAgent, 'off'> | null
+  codingAgent?: Exclude<CodingAgent, 'off'> | null
 }) {
   const repoId = useMemo(repoIdFromLocation, [])
   const [data, setData] = useState<LoadedReviewDiff | null>(null)
@@ -788,7 +788,7 @@ export default function App({
         toggleComments()
         break
       case 'generate-walkthrough':
-        if (walkthroughAgent && data) openGenerate()
+        if (codingAgent && data) openGenerate()
         break
       case 'walkthrough':
         toggleWalkthrough()
@@ -890,7 +890,7 @@ export default function App({
       'previous-file': entries.length > 0,
       'next-stop': stops.length > 0,
       'previous-stop': stops.length > 0,
-      'generate-walkthrough': walkthroughAgent !== null && !!data,
+      'generate-walkthrough': codingAgent !== null && !!data,
       'working-tree': workingTreeToggleable(data, target, commit),
       untracked: untrackedToggleable(data),
       viewed: !!activePath,
@@ -1060,19 +1060,19 @@ export default function App({
         onStop={goToStop}
         onStep={stepStop}
         generating={generation.status?.running}
-        onGenerate={walkthroughAgent ? openGenerate : undefined}
+        onGenerate={codingAgent ? openGenerate : undefined}
         onClose={() => setCommentsOpen(false)}
       />
-      {generating && walkthroughAgent && data && (
+      {generating && codingAgent && data && (
         <GenerateWalkthrough
-          agent={walkthroughAgent}
+          agent={codingAgent}
           status={generation.status}
           error={generation.error}
           files={data.files.length}
           additions={data.totals.additions}
           deletions={data.totals.deletions}
           replaces={walkthrough !== null}
-          onGenerate={() => generation.start(walkthroughAgent)}
+          onGenerate={() => generation.start(codingAgent)}
           onCancel={generation.cancel}
           onClose={() => setGenerating(false)}
         />
