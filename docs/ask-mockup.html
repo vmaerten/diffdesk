@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffdesk — poser une question</title>
+<style>
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+[hidden] { display: none !important; }
+[data-theme="light"] {
+  color-scheme: light;
+  --wallpaper: radial-gradient(at 15% 15%, #9ec5ff, transparent 50%), radial-gradient(at 85% 25%, #ffc3a0, transparent 50%), radial-gradient(at 50% 95%, #b8a6ff, transparent 55%), #dfe6f2;
+  --app-bg: #f8f8f6; --code-bg: #fff; --chrome-bg: #f1f1ef; --sidebar-bg: #ececea; --panel-bg: #f3f3f1;
+  --border: rgb(17 17 17 / .1); --wash: rgb(127 127 127 / .1); --wash-strong: rgb(127 127 127 / .2);
+  --text: #111; --text-2: rgb(17 17 17 / .78); --muted: rgb(17 17 17 / .56);
+  --selection: #cdeaff; --accent: #3d87f5; --accent-ink: #1559c4; --warn: #9a5306;
+  --guide: #7a4fc9; --guide-soft: rgb(122 79 201 / .1); --guide-line: rgb(122 79 201 / .55);
+  --add: rgb(31 122 68); --del: rgb(184 49 47);
+  --shadow: 0 30px 80px rgb(0 0 0 / .25), 0 0 0 .5px rgb(0 0 0 / .25);
+  --popover-bg: rgb(251 251 250 / .98); --sheet-bg: #f6f6f4; --control-bg: #fff; --control-border: rgb(0 0 0 / .18);
+  --page-text: rgb(17 17 17 / .8);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --wallpaper: radial-gradient(at 15% 15%, #1d3b73, transparent 50%), radial-gradient(at 85% 25%, #5a2d4f, transparent 50%), radial-gradient(at 50% 95%, #2b2366, transparent 55%), #0d1018;
+  --app-bg: #141414; --code-bg: #1c1c1c; --chrome-bg: #1e1e1e; --sidebar-bg: #232323; --panel-bg: #202020;
+  --border: rgb(230 230 230 / .1); --wash: rgb(127 127 127 / .14); --wash-strong: rgb(127 127 127 / .26);
+  --text: rgb(235 235 235); --text-2: rgb(230 230 230 / .8); --muted: rgb(230 230 230 / .52);
+  --selection: rgb(61 135 245 / .3); --accent: #3d87f5; --accent-ink: #8cb8ff; --warn: #eb9a3d;
+  --guide: #b694f5; --guide-soft: rgb(182 148 245 / .12); --guide-line: rgb(182 148 245 / .6);
+  --add: rgb(111 208 148); --del: rgb(238 126 126);
+  --shadow: 0 30px 80px rgb(0 0 0 / .55), 0 0 0 .5px rgb(255 255 255 / .18);
+  --popover-bg: rgb(40 40 40 / .98); --sheet-bg: #262626; --control-bg: rgb(255 255 255 / .1); --control-border: rgb(255 255 255 / .12);
+  --page-text: rgb(255 255 255 / .85);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 72px 16px 32px;
+  background: var(--wallpaper); font: 13px/1.4 var(--font-sans); color: var(--text);
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
+svg { width: 16px; height: 16px; flex: none; }
+.mono { font-family: var(--font-mono); }
+.a { color: var(--add); } .d { color: var(--del); } .dim { color: var(--muted); }
+code { font: 600 11.5px var(--font-mono); padding: 1px 4px; border-radius: 4px; background: var(--wash); }
+kbd { font: 600 10.5px/1 var(--font-mono); padding: 2px 5px; border-radius: 4px; background: var(--wash-strong); color: var(--text-2); }
+
+/* Mockup-only controls, outside the window */
+.mock-controls {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 50; max-width: calc(100% - 32px); overflow-x: auto;
+  display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 12px; white-space: nowrap;
+  background: var(--popover-bg); border: 1px solid var(--border); box-shadow: 0 8px 24px rgb(0 0 0 / .2);
+  font: 600 12px var(--font-sans); color: var(--text-2);
+}
+.mock-controls > span { padding: 0 8px; color: var(--muted); }
+.mock-controls .sep { width: 1px; height: 16px; padding: 0; background: var(--border); margin: 0 4px; }
+.mock-controls button { height: 26px; padding: 0 10px; border-radius: 8px; }
+.mock-controls button:hover { background: var(--wash); }
+.mock-controls button[aria-pressed="true"] { background: var(--wash-strong); color: var(--text); }
+.caption { width: min(1200px, 100%); margin: 0; color: var(--page-text); font-size: 13px; line-height: 1.55; }
+.caption kbd { color: var(--text); }
+
+/* Window */
+.window {
+  position: relative; flex: none; width: min(1200px, 100%); height: 660px; border-radius: 12px; overflow: hidden;
+  box-shadow: var(--shadow); background: var(--app-bg); user-select: none; -webkit-user-select: none; cursor: default;
+  display: grid; grid-template-columns: 248px minmax(0, 1fr) auto; grid-template-rows: 40px minmax(0, 1fr);
+}
+.titlebar {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; padding: 0 10px 0 14px;
+  background: var(--chrome-bg); border-bottom: 1px solid var(--border);
+}
+.lights { display: flex; gap: 8px; margin-right: 10px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .2); }
+.lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.icon-btn { width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; color: var(--muted); }
+.icon-btn:hover { background: var(--wash); color: var(--text-2); }
+.icon-btn.on { background: var(--wash-strong); color: var(--text); }
+.repo { font: 600 12px var(--font-mono); color: var(--text-2); padding: 0 6px; white-space: nowrap; }
+.repo span { color: var(--muted); }
+.compare {
+  flex: none; margin: 0 auto; display: flex; align-items: center; gap: 2px; height: 30px; padding: 2px 6px;
+  border-radius: 15px; background: rgb(127 127 127 / .08); border: 1px solid rgb(127 127 127 / .16);
+  font: 600 12px/1 var(--font-mono); color: var(--text-2); white-space: nowrap;
+}
+.compare .arrow { color: var(--muted); margin: 0 6px; }
+.compare .sep { width: 1px; height: 14px; background: var(--border); margin: 0 8px; }
+.compare .commit { font-family: var(--font-sans); color: var(--muted); }
+.actions { flex: none; display: flex; align-items: center; gap: 4px; }
+.seg { display: flex; padding: 2px; border-radius: 8px; background: var(--wash); }
+.seg button { height: 24px; padding: 0 10px; border-radius: 6px; font-size: 12px; color: var(--text-2); }
+.seg button.on { background: var(--control-bg); color: var(--text); box-shadow: 0 0 0 .5px var(--control-border); }
+.count { font: 700 10px/1 var(--font-mono); background: rgb(127 127 127 / .2); color: var(--text-2); border-radius: 999px; padding: 3px 5px; }
+
+/* Sidebar */
+.side { display: flex; flex-direction: column; min-height: 0; background: var(--sidebar-bg); border-right: 1px solid var(--border); }
+.side-head { display: flex; align-items: center; gap: 6px; padding: 12px 10px 6px 14px; font: 700 10.5px/1 var(--font-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.side-head .spacer { flex: 1; }
+.side .seg { margin: 10px 10px 2px; }
+.side .seg button { flex: 1; }
+.tree { padding: 0 6px; overflow: hidden; flex: 1; }
+.row { display: flex; align-items: center; gap: 6px; height: 24px; border-radius: 6px; white-space: nowrap; padding: 0 8px 0 calc(8px + var(--d, 0) * 14px); color: var(--text-2); }
+.row.sel { background: var(--selection); color: var(--text); }
+.row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.row .st { font: 600 11px var(--font-mono); width: 10px; text-align: center; }
+.row .mark { width: 6px; height: 6px; border-radius: 50%; background: var(--guide); }
+.st.A { color: var(--add); } .st.M { color: var(--warn); }
+.side-foot { padding: 10px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; gap: 8px; }
+
+/* Main */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.diff { flex: 1; min-height: 0; overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.card { flex: none; background: var(--code-bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.card-head { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-bottom: 1px solid var(--border); font: 600 12px var(--font-mono); }
+.card-head .path span { color: var(--muted); }
+.card-head .stats { margin-left: auto; }
+.card-head .viewed { font: 500 12px var(--font-sans); padding: 3px 9px; border-radius: 7px; border: 1px solid var(--border); color: var(--text-2); }
+.sepline { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 14px; font: 12px var(--font-mono); color: var(--muted); background: rgb(127 127 127 / .06); white-space: nowrap; }
+.sepline .h { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hunk { position: relative; }
+.hunk-tag { flex: none; font: 600 10.5px var(--font-sans); padding: 2px 7px; border-radius: 999px; color: var(--guide); background: var(--guide-soft); }
+.ln { display: grid; grid-template-columns: 44px 18px 1fr; font: 12px/20px var(--font-mono); color: var(--text-2); white-space: pre; overflow: hidden; }
+.ln i { font-style: normal; color: var(--muted); text-align: right; padding-right: 10px; }
+.ln b { font-weight: 400; color: var(--muted); }
+.ln.add { background: rgb(31 122 68 / .09); } .ln.add b { color: var(--add); }
+.ln.del { background: rgb(184 49 47 / .08); } .ln.del b { color: var(--del); }
+
+/* Status bar */
+.footer { display: flex; align-items: center; gap: 14px; height: 32px; padding: 0 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.footer .next { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.footer .next b { font: 600 12px var(--font-mono); color: var(--text-2); }
+.stepper { display: flex; align-items: center; gap: 2px; height: 24px; padding: 0 4px; border-radius: 7px; background: var(--guide-soft); color: var(--guide); font-weight: 600; }
+.stepper .icon-btn { width: 20px; height: 20px; border-radius: 5px; color: var(--guide); }
+.stepper .icon-btn svg { width: 12px; height: 12px; }
+
+
+.side .tree { padding-top: 6px; }
+.panel { width: 336px; flex: none; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--border); background: var(--panel-bg); }
+.panel-tabs { display: flex; align-items: center; gap: 2px; padding: 8px 8px 8px 10px; border-bottom: 1px solid var(--border); }
+.panel-tabs button { height: 26px; padding: 0 10px; border-radius: 7px; font-weight: 600; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.panel-tabs button.on { background: var(--wash-strong); color: var(--text); }
+.panel-body { flex: 1; min-height: 0; overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.window.nopanel { grid-template-columns: 248px minmax(0, 1fr); }
+p { margin: 0; }
+.ln.sel { background: rgb(61 135 245 / .16); }
+.ln.sel i { color: var(--accent-ink); }
+
+/* Cards in the diff */
+.thread { margin: 8px 12px 10px 62px; display: grid; gap: 8px; font-family: var(--font-sans); white-space: normal; }
+.cardx { border-radius: 10px; background: var(--code-bg); box-shadow: 0 0 0 1px var(--border); padding: 10px 12px; }
+.who { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--muted); }
+.who b { color: var(--text); font-weight: 600; }
+.who .spacer { flex: 1; }
+.av { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: 700 9px var(--font-sans); background: var(--wash-strong); color: var(--text-2); flex: none; }
+.av.agent { background: #d97757; color: #fff; }
+.pill { font: 700 10px var(--font-sans); padding: 2px 7px; border-radius: 999px; background: var(--wash-strong); color: var(--text-2); }
+.pill.q { background: rgb(61 135 245 / .16); color: var(--accent-ink); }
+.body { margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--text); }
+.answer .body { color: var(--text); }
+.refs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+.ref { font: 600 10.5px var(--font-mono); padding: 2px 6px; border-radius: 5px; background: var(--wash); color: var(--accent-ink); }
+.acts { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
+.acts .spacer { flex: 1; }
+.btn { height: 24px; padding: 0 10px; border-radius: 7px; font: 500 12px var(--font-sans); background: var(--control-bg); color: var(--text); box-shadow: 0 0 0 .5px var(--control-border), 0 1px 1px rgb(0 0 0 / .06); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.btn.primary { background: var(--accent); color: #fff; box-shadow: none; }
+.btn kbd { background: rgb(255 255 255 / .2); color: inherit; }
+.btn:not(.primary) kbd { background: var(--wash-strong); }
+.composer textarea { width: 100%; height: 58px; resize: none; border-radius: 8px; border: 1px solid var(--accent); background: var(--app-bg); color: var(--text); font: 13px/1.45 var(--font-sans); padding: 7px 9px; }
+.spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--wash-strong); border-top-color: var(--accent); display: inline-block; }
+.typing { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.model { font: 600 10.5px var(--font-mono); color: var(--muted); }
+.seg2 { display: inline-flex; padding: 2px; border-radius: 7px; background: var(--wash); }
+.seg2 span { padding: 2px 8px; border-radius: 5px; font-size: 11.5px; color: var(--text-2); }
+.seg2 span.on { background: var(--control-bg); color: var(--text); box-shadow: 0 0 0 .5px var(--control-border); }
+
+/* B: popover */
+.card:has(.popover) { overflow: visible; }
+.pop-anchor { position: relative; }
+.float { position: absolute; z-index: 5; left: 330px; top: -34px; display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--popover-bg); box-shadow: 0 6px 20px rgb(0 0 0 / .3), 0 0 0 .5px var(--control-border); font-family: var(--font-sans); white-space: nowrap; }
+.float span { padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.float span.on { background: var(--accent); color: #fff; }
+.popover { position: absolute; z-index: 6; left: 250px; top: 8px; width: 440px; border-radius: 12px; background: var(--popover-bg); box-shadow: 0 18px 50px rgb(0 0 0 / .4), 0 0 0 .5px var(--control-border); padding: 12px 14px; font-family: var(--font-sans); white-space: normal; }
+.popover .ctx { font: 600 11px var(--font-mono); color: var(--muted); }
+.popover .q { margin-top: 6px; font-weight: 600; font-size: 13px; }
+
+/* C: chat panel */
+.chat { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.msg { font-size: 12.5px; line-height: 1.5; }
+.msg.me { align-self: flex-end; max-width: 88%; padding: 8px 10px; border-radius: 10px; background: var(--wash-strong); }
+.msg.me .chip { display: inline-block; margin-bottom: 4px; font: 600 10.5px var(--font-mono); padding: 1px 6px; border-radius: 5px; background: var(--wash); color: var(--accent-ink); }
+.msg.agent { padding: 2px 2px; color: var(--text); }
+.ask-box { border-top: 1px solid var(--border); margin: 0 -12px -12px; padding: 10px 12px; display: grid; gap: 6px; }
+.ask-box .ctx { display: flex; gap: 4px; }
+.ask-box .field { height: 54px; border-radius: 8px; border: 1px solid var(--control-border); background: var(--app-bg); padding: 7px 9px; color: var(--muted); font-size: 12.5px; }
+
+/* D: live agent */
+.toast { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--add); flex: none; }
+
+.notes { width: min(1200px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.notes div { padding: 12px 14px; border-radius: 10px; background: var(--popover-bg); border: 1px solid var(--border); color: var(--text-2); font-size: 12.5px; line-height: 1.55; }
+.notes b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="mock-controls" role="toolbar">
+  <span>Variante</span>
+  <button data-v="A">A · Dans le fil</button>
+  <button data-v="B">B · Popover</button>
+  <button data-v="C">C · Onglet Ask</button>
+  <button data-v="D">D · Agent vivant</button>
+  <i class="sep"></i>
+  <span>État</span>
+  <button data-s="compose">Question</button>
+  <button data-s="wait">En cours</button>
+  <button data-s="done">Réponse</button>
+  <i class="sep"></i>
+  <button data-theme-btn="dark">Sombre</button>
+  <button data-theme-btn="light">Clair</button>
+</div>
+<p class="caption" id="caption"></p>
+<div class="window" id="window">
+  <div class="titlebar">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <span class="repo">diffdesk <span>/ walkthrough/04-generate</span></span>
+    <div class="compare"><span>walkthrough/03-panel</span><span class="arrow">→</span><span>walkthrough/04-generate</span></div>
+    <div class="actions"><span class="icon-btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M10 2.5v11"/></svg></span></div>
+  </div>
+  <aside class="side">
+    <div class="side-head">Files <span class="spacer"></span><span class="count">31</span></div>
+    <div class="tree">
+      <div class="row" style="--d:0"><span class="name">go/internal/app</span></div>
+      <div class="row" style="--d:1"><span class="name">server.go</span><span class="st M">M</span></div>
+      <div class="row sel" style="--d:1"><span class="name">walkthrough_generate.go</span><span class="st A">A</span></div>
+      <div class="row" style="--d:1"><span class="name">walkthrough_generate_test.go</span><span class="st A">A</span></div>
+      <div class="row" style="--d:0"><span class="name">web/src</span></div>
+      <div class="row" style="--d:1"><span class="name">App.tsx</span><span class="st M">M</span></div>
+      <div class="row" style="--d:1"><span class="name">GenerateWalkthrough.tsx</span><span class="st A">A</span></div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="diff">
+      <div class="card">
+        <div class="card-head"><span class="path"><span>go/internal/app/</span>walkthrough_generate.go</span><span class="stats"><span class="a">+212</span> <span class="d">−0</span></span><span class="viewed">Viewed</span></div>
+        <div class="sepline"><span class="h">@@ -0,0 +166,12 @@ func (a walkthroughAgent) run(…)</span></div>
+        <div class="ln add"><i>166</i><b>+</b>	var stdout bytes.Buffer</div>
+        <div class="ln add"><i>167</i><b>+</b>	cmd := exec.CommandContext(ctx, command, args...)</div>
+        <div class="ln add"><i>168</i><b>+</b>	cmd.Dir, cmd.Env, cmd.Stdin = dir, env, strings.NewReader(prompt)</div>
+        <div class="ln add"><i>169</i><b>+</b>	cmd.Stdout, cmd.Stderr = io.MultiWriter(&amp;stdout, log), log</div>
+        <div class="ln add sel"><i>170</i><b>+</b>	cmd.SysProcAttr = &amp;syscall.SysProcAttr{Setpgid: true}</div>
+        <div class="ln add sel pop-anchor" id="anchor"><i>171</i><b>+</b>	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }</div>
+        <div id="in-diff"></div>
+        <div class="ln add"><i>172</i><b>+</b>	cmd.WaitDelay = time.Second</div>
+        <div class="ln add"><i>173</i><b>+</b>	if err := cmd.Run(); err != nil {</div>
+        <div class="ln add"><i>174</i><b>+</b>		if errors.Is(ctx.Err(), context.DeadlineExceeded) {</div>
+        <div class="ln add"><i>175</i><b>+</b>			return "", "", fmt.Errorf("%s gave no walkthrough in %s", a.Label, generationTimeout)</div>
+      </div>
+    </div>
+  </main>
+  <aside class="panel" id="panel"></aside>
+</div>
+<div class="notes" id="notes"></div>
+
+<script>
+const Q = 'Pourquoi tuer tout le groupe de processus plutôt que le seul process ?'
+const ANSWER = "Parce que <code>claude</code> lance ses propres sous-processus (node, outils) : tuer le seul parent les laisserait tourner, orphelins. <code>Setpgid</code> place le CLI dans un groupe à lui, et <code>Cancel</code> envoie <code>SIGKILL</code> à <code>-pid</code>, donc à tout le groupe."
+const REFS = ['walkthrough_generate.go:170', 'walkthrough_generate.go:171']
+const refs = () => `<div class="refs">${REFS.map((r) => `<span class="ref">${r}</span>`).join('')}</div>`
+const me = (text) => `<div class="who"><span class="av">V</span><b>You</b><span class="pill q">Question</span><span>· lines 170–171</span><span class="spacer"></span><span>now</span></div><p class="body">${text}</p>`
+const agentHead = (extra = '') => `<div class="who"><span class="av agent">✳</span><b>Claude Code</b><span class="model">sonnet</span>${extra}<span class="spacer"></span><span>12 s</span></div>`
+const waiting = (who = 'Claude Code') => `<div class="typing"><span class="spin"></span>${who} reads the code and answers…<span style="flex:1"></span><span class="btn">Stop</span></div>`
+
+const V = {
+  A: {
+    caption: "A · La question est un fil comme un commentaire. On sélectionne des lignes, on écrit, et ⌥⌘↩ (Ask) au lieu de ⌘↩ (Comment). La réponse arrive dans le même fil, signée par l'agent, avec ses références. Reply pose une question de suite. Le fil vit dans le panneau Comments, marqué Question, hors de Copy et Send.",
+    panel: false,
+    diff: (s) => {
+      if (s === 'compose') return `<div class="thread"><div class="cardx composer"><textarea>${Q}</textarea><div class="acts"><span class="seg2"><span class="on">Sonnet</span><span>Opus</span><span>Haiku</span></span><span class="spacer"></span><span class="btn">Cancel</span><span class="btn">Comment <kbd>⌘↩</kbd></span><span class="btn primary">Ask <kbd>⌥⌘↩</kbd></span></div></div></div>`
+      return `<div class="thread"><div class="cardx">${me(Q)}<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)" class="answer">${s === 'wait' ? waiting() : agentHead() + `<p class="body">${ANSWER}</p>${refs()}`}</div>${s === 'done' ? `<div class="acts"><span class="btn">Reply</span><span class="btn">Make it a comment</span><span class="spacer"></span><span class="btn">Resolve</span></div>` : ''}</div></div>`
+    },
+    notes: ['<b>Pour.</b> Rien de nouveau à apprendre : même sélection, même composer, même fil que les commentaires et les réponses de l\'agent. La question reste là où on l\'a posée et se retrouve au rechargement.', '<b>Contre.</b> Une question prend la place d\'une carte dans le diff ; il faut la séparer des commentaires (Copy, Send, le compteur), sinon l\'agent reçoit nos questions comme des choses à corriger.'],
+  },
+  B: {
+    caption: "B · Popover éphémère, comme un dictionnaire : on sélectionne du texte (code, walkthrough, commentaire), une pastille Ask apparaît, la réponse s'affiche dans un popover. Rien n'est gardé, sauf avec « Save as comment ».",
+    panel: false,
+    diff: (s) => s === 'compose'
+      ? `<div style="position:relative"><div class="float" style="top:-30px"><span class="on">Ask ⌥⌘↩</span><span>Comment</span><span>Copy</span></div><div class="popover"><div class="ctx">walkthrough_generate.go:170–171</div><div class="composer" style="margin-top:8px"><textarea>${Q}</textarea></div><div class="acts"><span class="seg2"><span class="on">Sonnet</span><span>Opus</span><span>Haiku</span></span><span class="spacer"></span><span class="btn primary">Ask <kbd>↩</kbd></span></div></div></div>`
+      : `<div style="position:relative"><div class="popover"><div class="ctx">walkthrough_generate.go:170–171</div><p class="q">${Q}</p>${s === 'wait' ? waiting() : `<div style="margin-top:10px">${agentHead()}</div><p class="body">${ANSWER}</p>${refs()}<div class="acts"><span class="btn">Ask a follow-up</span><span class="spacer"></span><span class="btn">Save as comment</span></div>`}</div></div>`,
+    notes: ['<b>Pour.</b> Le plus léger : ne laisse aucune trace dans la review, marche sur n\'importe quel texte, pas seulement des lignes du diff.', '<b>Contre.</b> La réponse disparaît au premier clic ailleurs ; pas d\'historique, et une question de suite perd vite son contexte.'],
+  },
+  C: {
+    caption: "C · Un onglet Ask dans le panneau, comme un chat : la sélection devient une puce de contexte, les questions et les réponses s'empilent, les références font défiler le diff. Le diff ne change pas.",
+    panel: true,
+    diff: () => '',
+    side: (s) => `<div class="panel-tabs"><button>Comments <span class="count">0</span></button><button>Walkthrough</button><button class="on">Ask</button></div><div class="panel-body"><div class="chat"><div class="msg me"><span class="chip">walkthrough_generate.go:170–171</span><br>${Q}</div>${s === 'compose' ? '' : s === 'wait' ? waiting() : `<div class="msg agent">${agentHead()}<p class="body" style="font-size:12.5px">${ANSWER}</p>${refs()}</div>`}</div><div class="ask-box"><div class="ctx"><span class="ref">walkthrough_generate.go:170–171</span></div><div class="field">${s === 'compose' ? Q : 'Ask a follow-up…'}</div><div class="acts" style="margin-top:0"><span class="seg2"><span class="on">Sonnet</span><span>Opus</span><span>Haiku</span></span><span class="spacer"></span><span class="btn primary">Ask <kbd>↩</kbd></span></div></div></div>`,
+    notes: ['<b>Pour.</b> Une vraie conversation, avec ses questions de suite, sans encombrer le diff ; facile à vider.', '<b>Contre.</b> Le panneau est déjà partagé entre Comments, Walkthrough et Symbol, et la réponse s\'éloigne du code qu\'elle explique.'],
+  },
+  D: {
+    caption: "D · On pose la question à l'agent vivant, la session Claude Code du pane Rex qui a écrit le code (le Send to agent existant). Il répond avec diffdesk comments reply, et la réponse arrive dans le fil comme en A.",
+    panel: false,
+    diff: (s) => {
+      if (s === 'compose') return `<div class="thread"><div class="cardx composer"><textarea>${Q}</textarea><div class="acts"><span class="toast"><span class="dot"></span>claude · diffdesk/walkthrough</span><span class="spacer"></span><span class="btn">Comment <kbd>⌘↩</kbd></span><span class="btn primary">Ask the agent <kbd>⌥⌘↩</kbd></span></div></div></div>`
+      return `<div class="thread"><div class="cardx">${me(Q)}<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">${s === 'wait' ? `<div class="typing"><span class="dot"></span>Sent to claude in Rex · waiting for its reply</div>` : agentHead('<span class="model">session</span>') + `<p class="body">${ANSWER}</p>`}</div></div></div>`
+    },
+    notes: ['<b>Pour.</b> L\'agent qui a écrit le code connaît déjà le pourquoi : la meilleure réponse possible, sans relire le dépôt.', '<b>Contre.</b> Interrompt la session et remplit son contexte ; il faut Rex et un agent ouvert, et la réponse arrive quand l\'agent veut bien.'],
+  },
+}
+const params = new URLSearchParams(location.hash.slice(1))
+let variant = params.get('v') || 'A', step = params.get('s') || 'done', theme = params.get('t') || 'dark'
+function render() {
+  const v = V[variant]
+  document.documentElement.dataset.theme = theme
+  document.getElementById('caption').textContent = v.caption
+  document.getElementById('window').classList.toggle('nopanel', !v.panel)
+  document.getElementById('panel').hidden = !v.panel
+  document.getElementById('panel').innerHTML = v.panel ? v.side(step) : ''
+  document.getElementById('in-diff').innerHTML = v.diff(step)
+  document.getElementById('notes').innerHTML = v.notes.map((n) => `<div>${n}</div>`).join('')
+  document.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === variant))
+  document.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === step))
+  document.querySelectorAll('[data-theme-btn]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeBtn === theme))
+  location.hash = `v=${variant}&s=${step}&t=${theme}`
+}
+document.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { variant = b.dataset.v; render() }))
+document.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { step = b.dataset.s; render() }))
+document.querySelectorAll('[data-theme-btn]').forEach((b) => b.addEventListener('click', () => { theme = b.dataset.themeBtn; render() }))
+render()
+</script>
+</body>
+</html>
