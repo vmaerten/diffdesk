@@ -185,3 +185,6 @@ func (d *desktopApp) RemoveSkill(id string) ([]skillStatus, error) {
 
 // OpenAgentSettings is Install Agent Skill… in the command palette.
 func (d *desktopApp) OpenAgentSettings() { d.openSettingsPane("agent") }
+
+// SkillDocument is the text Install writes, for Show SKILL.md.
+func (d *desktopApp) SkillDocument() string { return skillDocument }
