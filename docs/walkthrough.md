@@ -56,7 +56,7 @@ Un document JSON, version 1, inspiré de celui de codiff mais réduit à ce que 
 
 - Un id de hunk vaut `<chemin>#<n>` : le rang du hunk dans le patch du fichier, à partir de 1, dans la comparaison affichée. Le scope n'est pas dans l'id ; il vit une fois dans le document stocké (voir Stockage).
 - Pas d'icône, de notes par hunk, de message de commit ni de partage : Diffdesk relit, il ne commite pas.
-- Plafonds repris de codiff : 1 à 6 chapitres, 14 arrêts au plus, 14 hunks par arrêt. Un hunk apparaît une fois au plus ; ceux qu'aucun arrêt ne cite vont d'office dans `support`.
+- Plafonds repris de codiff : 1 à 6 chapitres, 14 arrêts au plus, 14 hunks par arrêt, un titre de chapitre de 16 caractères au plus (#352). Le guide demande aussi des titres d'arrêt de 2 à 6 mots, sans les vérifier : leur longueur varie trop d'une langue à l'autre. Un hunk apparaît une fois au plus ; ceux qu'aucun arrêt ne cite vont d'office dans `support`.
 - La prose accepte le code en ligne entre backticks, rien d'autre.
 
 ### Deux façons de l'écrire

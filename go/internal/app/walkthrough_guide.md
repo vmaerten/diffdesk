@@ -16,7 +16,7 @@ A walkthrough tells a reviewer where to start and in which order to read a chang
       "title": "Model",
       "stops": [
         {
-          "title": "A semantic title, not a file name",
+          "title": "Prevent duplicate payments",
           "summary": "One sentence on what this stop changes.",
           "prose": "Optional: why, and what to look for. Two or three sentences.",
           "hunks": ["src/model.go#2", "src/state.go#1"]
@@ -32,6 +32,7 @@ Rules:
 
 - Order stops for the reviewer: the core idea first, then what depends on it, tests with the code they cover or last.
 - 1 to 6 chapters, 14 stops at most in all, 1 to 14 hunks per stop. A small change needs one chapter and two or three stops. Never one stop per file.
+- Titles are read in a narrow table of contents. A chapter title is one or two words, 16 characters at most: "UI", "CLI", "Tests", "Storage". A stop title names the idea in 2 to 6 words, such as "Prevent duplicate payments", never a file name or a sentence.
 - Each hunk appears once at most. Put lockfiles, generated code, renames and mechanical edits in `support`; hunks cited nowhere are listed there anyway.
 - Do not repeat paths, line numbers or code: Diffdesk shows them. Inline code goes between backticks; no other formatting.
 - Describe what the diff does. Do not invent risks, tests or intentions it does not show.

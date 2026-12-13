@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // Walkthrough is the tour an agent writes: chapters of stops, each naming the
@@ -46,6 +47,8 @@ const (
 	maxChapters     = 6
 	maxStops        = 14
 	maxHunksPerStop = 14
+	// Chapter titles sit in a narrow table of contents: one or two words.
+	maxChapterTitle = 16
 	maxWalkthrough  = 1024 * 1024
 )
 
@@ -150,8 +153,11 @@ func (w Walkthrough) validate(hunks []hunk) []string {
 	stops := 0
 	for i, chapter := range w.Chapters {
 		where := fmt.Sprintf("chapters[%d]", i)
-		if strings.TrimSpace(chapter.Title) == "" {
+		title := strings.TrimSpace(chapter.Title)
+		if title == "" {
 			add("%s: title is required", where)
+		} else if n := utf8.RuneCountInString(title); n > maxChapterTitle {
+			add("%s: title %q has %d characters, %d at most: one or two words, such as \"UI\" or \"Tests\"", where, title, n, maxChapterTitle)
 		}
 		if len(chapter.Stops) == 0 {
 			add("%s: a chapter needs at least one stop", where)
