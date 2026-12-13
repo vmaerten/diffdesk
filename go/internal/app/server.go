@@ -539,6 +539,20 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(w, 200, s.walkthroughs.status(s.repo.GitDir, branch, env))
+	case route == "comments/make-comment" && r.Method == "POST":
+		var body struct {
+			ID string `json:"id"`
+		}
+		if err := decode(w, r, &body); err != nil {
+			fail(w, 400, err)
+			return
+		}
+		saved, err := (repositoryComments{store: s.store}).makeComment(r.Context(), body.ID)
+		if err != nil {
+			failComment(w, err)
+			return
+		}
+		reply(w, 200, map[string]any{"comment": saved})
 	case route == "comments/ask" && s.walkthroughs != nil && s.lsp != nil:
 		branch := r.URL.Query().Get("branch")
 		switch r.Method {

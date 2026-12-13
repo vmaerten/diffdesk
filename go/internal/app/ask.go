@@ -161,6 +161,22 @@ func (c repositoryComments) answer(ctx context.Context, id, harness, model, body
 	return err
 }
 
+// makeComment turns a question into a comment, its thread kept: the answer
+// showed something to fix.
+func (c repositoryComments) makeComment(ctx context.Context, id string) (Comment, error) {
+	var saved Comment
+	_, err := c.store.Mutate(ctx, func(state *StoredState) error {
+		i, err := findComment(state.Comments, id)
+		if err != nil {
+			return err
+		}
+		state.Comments[i].Kind = ""
+		saved = state.Comments[i]
+		return nil
+	})
+	return saved, err
+}
+
 // questionStatus says which question of the branch is being answered, or
 // which failed last.
 func (g *walkthroughGenerations) questionStatus(gitDir, branch string) askStatus {

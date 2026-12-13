@@ -102,4 +102,13 @@ printf '%s' '{"type":"result","is_error":false,"modelUsage":{"claude-test":{}},"
 	if status := generations.questionStatus(repo.GitDir, "feature"); status.Failed != nil {
 		t.Fatalf("Stop kept the failure: %+v", status)
 	}
+
+	// An answer that shows something to fix makes the question a comment, thread and all.
+	if made, err := comments.makeComment(ctx, "q"); err != nil || made.Kind != "" || len(made.Replies) != 2 {
+		t.Fatalf("make comment: %+v %v", made, err)
+	}
+	out.Reset()
+	if err := writeComments(ctx, review, store, ExportOptions{}, &out, &out); err != nil || !strings.Contains(out.String(), "2 comments on") || !strings.Contains(out.String(), "Why two?") {
+		t.Fatalf("export after make comment: %v\n%s", err, out.String())
+	}
 }
