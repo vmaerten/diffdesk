@@ -297,12 +297,12 @@ const V = {
     notes: ['<b>Pour.</b> Impossible à manquer, et un clic pour tous les agents trouvés.', '<b>Contre.</b> Une interruption au démarrage, avant même la première review ; on décide sans avoir vu à quoi ça sert.'],
   },
   S: {
-    caption: "Le skill, le même pour Claude Code et Codex, et ce qu'il donne dans une session : « montre-moi » ouvre la review, /diffdesk comments traite les commentaires et répond dans chaque fil.",
+    caption: "Le skill, le même pour Claude Code et Codex, et ce qu'il donne dans une session : « show me this in Diffdesk » ouvre la review, /diffdesk comments traite les commentaires et répond dans chaque fil.",
     render: () => `<div class="skill"><div class="pane"><div class="pane-head">~/.claude/skills/diffdesk/SKILL.md</div><pre class="md">${SKILL}</pre></div>
       <div class="pane"><div class="pane-head">claude · feature/cache</div><div class="term">
-        <div class="you">montre-moi ça dans diffdesk</div>
+        <div class="you">show me this in Diffdesk</div>
         <div class="tool">Bash(diffdesk)</div>
-        <div class="say">C'est ouvert dans Diffdesk : feature/cache contre main, travail non commité compris.</div>
+        <div class="say">It's open in Diffdesk: feature/cache against main, uncommitted work included.</div>
         <div class="you">/diffdesk comments</div>
         <div class="tool">Bash(diffdesk comments)</div>
         <div class="out">2 comments on main..feature/cache
@@ -318,7 +318,7 @@ Answer each comment here as usual, then post the same answer: diffdesk comments 
         <div class="tool">Write(src/core/cache-policy.ts)</div>
         <div class="tool">Bash(diffdesk comments reply 3f2a 9b07 "Moved into cache-policy.ts as CACHE_TTL_MS." --resolve)</div>
         <div class="out">ok, 0 open left</div>
-        <div class="say">Les deux commentaires sont traités et résolus : la politique est dans <code>cache-policy.ts</code>, le délai s'appelle <code>CACHE_TTL_MS</code>.</div>
+        <div class="say">Both comments are addressed and resolved: the policy lives in <code>cache-policy.ts</code>, and the timeout is now <code>CACHE_TTL_MS</code>.</div>
       </div></div></div>`,
     notes: ['<b>Ce que le skill ne fait pas.</b> Il n\'attend pas la review : il ouvre la fenêtre et rend la main. Il ne résout pas un commentaire qu\'il n\'a pas traité, et dit pourquoi s\'il n\'est pas d\'accord.', '<b>Toujours à jour.</b> Le détail reste dans <code>diffdesk --help</code> et <code>diffdesk walkthrough guide</code>, qui suivent la version ; Diffdesk réécrit le fichier marqué à chaque mise à jour.'],
   },

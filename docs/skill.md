@@ -6,9 +6,9 @@ Statut : plan proposé le 13 décembre 2026, variante à choisir. Maquettes : [`
 
 Aujourd'hui, l'agent ne connaît Diffdesk que par le texte qu'on lui colle : Copy all, Send to agent, ou la consigne de `diffdesk walkthrough guide` quand on pense à la lui donner. Un skill installé depuis l'app lui apprend trois gestes, sur une simple demande :
 
-- **Ouvrir la review** : « montre-moi dans Diffdesk », `/diffdesk`. Il lance `diffdesk` dans son checkout ; la fenêtre montre la branche et il rend la main.
-- **Traiter les commentaires** : « traite ma review », `/diffdesk comments`. Il lit `diffdesk comments`, corrige, répond dans chaque fil et résout ce qu'il a fait, sans Copy all ni Send.
-- **Écrire le walkthrough** : « fais le walkthrough », `/diffdesk walkthrough`. Il suit `diffdesk walkthrough guide`.
+- **Ouvrir la review** : « show me this in Diffdesk », `/diffdesk`. Il lance `diffdesk` dans son checkout ; la fenêtre montre la branche et il rend la main.
+- **Traiter les commentaires** : « go through my review », `/diffdesk comments`. Il lit `diffdesk comments`, corrige, répond dans chaque fil et résout ce qu'il a fait, sans Copy all ni Send.
+- **Écrire le walkthrough** : « write a walkthrough », `/diffdesk walkthrough`. Il suit `diffdesk walkthrough guide`.
 
 ## Constat
 
