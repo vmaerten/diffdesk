@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffdesk — walkthrough : consignes, conversation, risque</title>
+<style>
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+[hidden] { display: none !important; }
+[data-theme="light"] {
+  color-scheme: light;
+  --wallpaper: radial-gradient(at 15% 15%, #9ec5ff, transparent 50%), radial-gradient(at 85% 25%, #ffc3a0, transparent 50%), radial-gradient(at 50% 95%, #b8a6ff, transparent 55%), #dfe6f2;
+  --app-bg: #f8f8f6; --code-bg: #fff; --chrome-bg: #f1f1ef; --sidebar-bg: #ececea; --panel-bg: #f3f3f1; --raised: #fff;
+  --border: rgb(17 17 17 / .1); --wash: rgb(127 127 127 / .1); --wash-strong: rgb(127 127 127 / .2);
+  --text: #111; --text-2: rgb(17 17 17 / .78); --muted: rgb(17 17 17 / .56);
+  --selection: #cdeaff; --accent: #3d87f5; --accent-ink: #1559c4; --warn: #9a5306; --ok: rgb(31 122 68);
+  --add: rgb(31 122 68); --del: rgb(184 49 47);
+  --shadow: 0 30px 80px rgb(0 0 0 / .25), 0 0 0 .5px rgb(0 0 0 / .25);
+  --popover-bg: rgb(251 251 250 / .98); --sheet-bg: #f6f6f4; --control-bg: #fff; --control-border: rgb(0 0 0 / .18);
+  --page-text: rgb(17 17 17 / .8); --term-bg: #fbfbfa;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --wallpaper: radial-gradient(at 15% 15%, #1d3b73, transparent 50%), radial-gradient(at 85% 25%, #5a2d4f, transparent 50%), radial-gradient(at 50% 95%, #2b2366, transparent 55%), #0d1018;
+  --app-bg: #141414; --code-bg: #1c1c1c; --chrome-bg: #1e1e1e; --sidebar-bg: #232323; --panel-bg: #202020; --raised: #1e1e1e;
+  --border: rgb(230 230 230 / .1); --wash: rgb(127 127 127 / .14); --wash-strong: rgb(127 127 127 / .26);
+  --text: rgb(235 235 235); --text-2: rgb(230 230 230 / .8); --muted: rgb(230 230 230 / .52);
+  --selection: rgb(61 135 245 / .3); --accent: #3d87f5; --accent-ink: #8cb8ff; --warn: #eb9a3d; --ok: rgb(111 208 148);
+  --add: rgb(111 208 148); --del: rgb(238 126 126);
+  --shadow: 0 30px 80px rgb(0 0 0 / .55), 0 0 0 .5px rgb(255 255 255 / .18);
+  --popover-bg: rgb(40 40 40 / .98); --sheet-bg: #262626; --control-bg: rgb(255 255 255 / .1); --control-border: rgb(255 255 255 / .12);
+  --page-text: rgb(255 255 255 / .85); --term-bg: #121212;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 72px 16px 32px;
+  background: var(--wallpaper); font: 13px/1.4 var(--font-sans); color: var(--text);
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
+svg { width: 16px; height: 16px; flex: none; }
+p { margin: 0; }
+code { font: 600 11.5px var(--font-mono); padding: 1px 4px; border-radius: 4px; background: var(--wash); }
+kbd { font: 600 10.5px/1 var(--font-mono); padding: 2px 5px; border-radius: 4px; background: var(--wash-strong); color: var(--text-2); }
+
+.mock-controls {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 50; max-width: calc(100% - 32px); overflow-x: auto;
+  display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 12px; white-space: nowrap;
+  background: var(--popover-bg); border: 1px solid var(--border); box-shadow: 0 8px 24px rgb(0 0 0 / .2);
+  font: 600 12px var(--font-sans); color: var(--text-2);
+}
+.mock-controls > span { padding: 0 8px; color: var(--muted); }
+.mock-controls .sep { width: 1px; height: 16px; padding: 0; background: var(--border); margin: 0 4px; }
+.mock-controls button { height: 26px; padding: 0 10px; border-radius: 8px; }
+.mock-controls button:hover { background: var(--wash); }
+.mock-controls button[aria-pressed="true"] { background: var(--wash-strong); color: var(--text); }
+.caption { width: min(1100px, 100%); margin: 0; color: var(--page-text); font-size: 13px; line-height: 1.55; }
+.stage { width: min(1100px, 100%); position: relative; display: flex; flex-direction: column; align-items: center; }
+
+.btn { height: 24px; padding: 0 10px; border-radius: 7px; font: 500 12px var(--font-sans); background: var(--control-bg); color: var(--text); box-shadow: 0 0 0 .5px var(--control-border), 0 1px 1px rgb(0 0 0 / .06); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.btn.primary { background: var(--accent); color: #fff; box-shadow: none; }
+.btn kbd { background: var(--wash-strong); }
+.btn.primary kbd { background: rgb(255 255 255 / .2); color: inherit; }
+.link { color: var(--accent-ink); font-size: 12px; }
+.state { font: 600 11px var(--font-sans); padding: 2px 8px; border-radius: 999px; background: var(--wash); color: var(--muted); white-space: nowrap; }
+.state.ok { background: rgb(111 208 148 / .14); color: var(--ok); }
+.state.mine { background: rgb(235 154 61 / .14); color: var(--warn); }
+
+/* Settings window */
+.settings { width: 680px; height: 560px; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); background: var(--app-bg); display: flex; flex-direction: column; }
+.settings-toolbar { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 12px 8px; background: var(--chrome-bg); border-bottom: 1px solid var(--border); position: relative; }
+.settings-toolbar .lights { position: absolute; left: 14px; top: 14px; }
+.settings-toolbar h1 { margin: 0; font: 700 13px var(--font-sans); }
+.panes { display: flex; gap: 2px; }
+.panes span { display: grid; justify-items: center; gap: 3px; padding: 5px 9px; border-radius: 7px; font-size: 11px; color: var(--muted); }
+.panes span.on { background: var(--wash-strong); color: var(--text); }
+.panes span.on svg { color: var(--accent); }
+.settings-pane { flex: 1; overflow: hidden; padding: 20px; display: grid; align-content: start; gap: 10px; }
+.settings-heading { margin: 8px 0 0 2px; font: 700 12px var(--font-sans); color: var(--text-2); }
+.group { border: 1px solid var(--border); border-radius: 10px; background: var(--raised); }
+.field { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 12px; }
+.field + .field { border-top: 1px solid var(--border); }
+.field .label { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.field .label small { color: var(--muted); font-size: 11.5px; }
+.field .label small code { font-size: 10.5px; }
+.field.off { opacity: .5; }
+.select { width: 190px; height: 24px; border-radius: 6px; background: var(--control-bg); box-shadow: 0 0 0 .5px var(--control-border); display: flex; align-items: center; padding: 0 8px; font-size: 12.5px; justify-content: space-between; }
+.badge { font: 700 9.5px var(--font-sans); padding: 1px 5px; border-radius: 4px; background: var(--wash-strong); color: var(--muted); margin-left: 4px; vertical-align: 1px; }
+.note { margin: 0 2px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.preview { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--term-bg); border: 1px solid var(--border); font: 11px/1.5 var(--font-mono); color: var(--text-2); white-space: pre-wrap; max-height: 150px; overflow: hidden; }
+
+/* App window */
+.lights { display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .2); }
+.lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.window { position: relative; width: 100%; height: 600px; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); background: var(--app-bg); display: grid; grid-template-columns: 220px minmax(0, 1fr) auto; grid-template-rows: 40px minmax(0, 1fr); }
+.titlebar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: var(--chrome-bg); border-bottom: 1px solid var(--border); }
+.repo { font: 600 12px var(--font-mono); color: var(--text-2); }
+.repo span { color: var(--muted); }
+.compare { margin: 0 auto; display: flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 14px; background: rgb(127 127 127 / .08); border: 1px solid rgb(127 127 127 / .16); font: 600 12px var(--font-mono); color: var(--text-2); gap: 8px; }
+.compare i { font-style: normal; color: var(--muted); }
+.side { background: var(--sidebar-bg); border-right: 1px solid var(--border); padding: 10px 6px; }
+.row { display: flex; align-items: center; gap: 6px; height: 24px; border-radius: 6px; padding: 0 8px 0 calc(8px + var(--d, 0) * 14px); color: var(--text-2); font-size: 12.5px; }
+.row.sel { background: var(--selection); color: var(--text); }
+.row .name { flex: 1; }
+.row .st { font: 600 11px var(--font-mono); color: var(--warn); }
+.main { padding: 12px; overflow: hidden; display: grid; align-content: start; gap: 10px; }
+.card { background: var(--code-bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.card-head { display: flex; gap: 8px; height: 38px; align-items: center; padding: 0 14px; border-bottom: 1px solid var(--border); font: 600 12px var(--font-mono); }
+.card-head span { color: var(--muted); }
+.ln { display: grid; grid-template-columns: 44px 18px 1fr; font: 12px/20px var(--font-mono); color: var(--text-2); white-space: pre; }
+.ln i { font-style: normal; color: var(--muted); text-align: right; padding-right: 10px; }
+.ln b { font-weight: 400; color: var(--muted); }
+.ln.add { background: rgb(31 122 68 / .09); } .ln.add b { color: var(--add); }
+.ln.del { background: rgb(184 49 47 / .08); } .ln.del b { color: var(--del); }
+.panel { width: 320px; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--panel-bg); }
+.panel-tabs { display: flex; gap: 2px; padding: 8px; border-bottom: 1px solid var(--border); }
+.panel-tabs span { height: 26px; padding: 0 10px; border-radius: 7px; font-weight: 600; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.panel-tabs span.on { background: var(--wash-strong); color: var(--text); }
+.count { font: 700 10px/1 var(--font-mono); background: rgb(127 127 127 / .2); color: var(--text-2); border-radius: 999px; padding: 3px 5px; }
+.comments { flex: 1; padding: 10px; display: grid; align-content: start; gap: 8px; }
+.comment { border-radius: 10px; background: var(--code-bg); box-shadow: 0 0 0 1px var(--border); padding: 9px 11px; }
+.comment .where { font: 600 11px var(--font-mono); color: var(--muted); }
+.comment p { margin-top: 4px; font-size: 12.5px; line-height: 1.45; }
+.panel-foot { border-top: 1px solid var(--border); padding: 10px; display: grid; gap: 8px; }
+.panel-foot .buttons { display: flex; gap: 6px; justify-content: flex-end; }
+.nudge { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 6px 8px; border-radius: 8px; background: var(--wash); }
+.nudge b { color: var(--text-2); font-weight: 600; }
+.nudge .spacer { flex: 1; }
+.nudge .x { color: var(--muted); font-size: 13px; padding: 0 2px; }
+
+/* Sheets (B, D) */
+.dim { position: absolute; inset: 40px 0 0; background: rgb(0 0 0 / .25); z-index: 4; display: flex; justify-content: center; align-items: flex-start; }
+.sheet { width: 460px; margin-top: 0; padding: 18px 20px 16px; border-radius: 0 0 12px 12px; background: var(--sheet-bg); box-shadow: 0 18px 50px rgb(0 0 0 / .4), 0 0 0 .5px var(--control-border); display: grid; gap: 12px; }
+.sheet h2 { margin: 0; font: 700 14px var(--font-sans); }
+.sheet p { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+.sheet .foot { display: flex; gap: 8px; justify-content: flex-end; }
+.checks { display: grid; gap: 6px; }
+.checks label { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.checks small { color: var(--muted); font: 11px var(--font-mono); }
+.box { width: 14px; height: 14px; border-radius: 4px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 10px; }
+.mock-controls .group-label { padding: 0 6px 0 8px; }
+
+/* Walkthrough panel */
+.wt { flex: 1; padding: 14px 14px 10px; display: grid; align-content: start; gap: 10px; overflow: hidden; }
+.wt h3 { margin: 0; font: 700 14px var(--font-sans); }
+.wt .focus { font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+.wt .meta { font-size: 11.5px; color: var(--muted); }
+.wt h4 { margin: 4px 0 2px; font: 700 11px var(--font-sans); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.stop { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: 7px; font-size: 12.5px; color: var(--text-2); }
+.stop.on { background: var(--selection); color: var(--text); }
+.stop .n { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: 700 10px var(--font-mono); background: var(--wash-strong); }
+.stop .t { flex: 1; }
+.stop .c { font: 600 10.5px var(--font-mono); color: var(--muted); }
+
+.risk { display: inline-flex; align-items: center; gap: 5px; font: 600 11px var(--font-sans); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.risk i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.risk.low { background: rgb(111 208 148 / .14); color: var(--ok); }
+.risk.medium { background: rgb(235 154 61 / .16); color: var(--warn); }
+.risk.high { background: rgb(238 126 126 / .16); color: var(--del); }
+.facts { margin: 0; padding-left: 16px; display: grid; gap: 2px; font-size: 12px; color: var(--text-2); line-height: 1.45; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--wash); color: var(--text-2); }
+.brief { padding: 9px 11px; border-radius: 9px; background: var(--wash); display: grid; gap: 6px; }
+.brief .row1 { display: flex; align-items: center; gap: 8px; font: 700 11px var(--font-sans); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.brief .row1 .risk { text-transform: none; letter-spacing: 0; }
+.title-row { display: flex; align-items: flex-start; gap: 8px; }
+.title-row h3 { flex: 1; }
+
+/* Sheet extras */
+.sheet { width: 500px; }
+.sheet .muted { color: var(--muted); font-size: 11.5px; }
+.picker { display: grid; gap: 4px; }
+.picker .lbl { font: 600 12px var(--font-sans); color: var(--text-2); }
+.select.wide { width: 100%; height: 26px; }
+.dropdown { margin-top: 2px; padding: 5px; border-radius: 9px; background: var(--popover-bg); box-shadow: 0 14px 40px rgb(0 0 0 / .35), 0 0 0 .5px var(--control-border); display: grid; gap: 1px; }
+.dropdown div { display: grid; grid-template-columns: 14px 1fr; column-gap: 6px; padding: 4px 8px; border-radius: 6px; font-size: 12.5px; }
+.dropdown div small { grid-column: 2; color: var(--muted); font-size: 11px; }
+.dropdown div.hi { background: var(--accent); color: #fff; }
+.dropdown div.hi small { color: rgb(255 255 255 / .8); }
+.dropdown hr { border: 0; border-top: 1px solid var(--border); margin: 3px 6px; }
+.boxed { display: grid; grid-template-columns: 14px 1fr; gap: 3px 8px; align-items: start; font-size: 12.5px; }
+.boxed .box { margin-top: 2px; }
+.boxed small { grid-column: 2; color: var(--muted); font-size: 11.5px; }
+.textarea { min-height: 64px; padding: 7px 9px; border-radius: 7px; background: var(--control-bg); box-shadow: 0 0 0 .5px var(--control-border); font-size: 12.5px; color: var(--text-2); line-height: 1.45; white-space: pre-wrap; }
+.textarea.ph { color: var(--muted); }
+details.disc summary { font: 600 12px var(--font-sans); color: var(--text-2); list-style: none; display: flex; gap: 6px; align-items: center; }
+details.disc summary::before { content: '▸'; color: var(--muted); font-size: 10px; }
+details.disc[open] summary::before { content: '▾'; }
+details.disc[open] summary { margin-bottom: 6px; }
+.field.tall { align-items: flex-start; flex-direction: column; gap: 6px; }
+.field.tall .textarea { width: 100%; }
+.toggle { width: 32px; height: 18px; border-radius: 999px; background: var(--accent); position: relative; flex: none; }
+.toggle::after { content: ''; position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.sheet .prompt { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--term-bg); border: 1px solid var(--border); font: 11px/1.5 var(--font-mono); color: var(--text-2); white-space: pre-wrap; }
+.notes { width: min(1100px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.notes div { padding: 12px 14px; border-radius: 10px; background: var(--popover-bg); border: 1px solid var(--border); color: var(--text-2); font-size: 12.5px; line-height: 1.55; }
+.notes b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="mock-controls" role="toolbar">
+  <span>Sujet</span>
+  <button data-t="I">#354 Consignes</button>
+  <button data-t="C">#357 Conversation</button>
+  <button data-t="H">#360 Tête</button>
+  <i class="sep"></i>
+  <span>Variante</span>
+  <button data-v="A">A</button>
+  <button data-v="B">B</button>
+  <button data-v="C">C</button>
+  <i class="sep"></i>
+  <button data-theme-btn="dark">Sombre</button>
+  <button data-theme-btn="light">Clair</button>
+</div>
+<p class="caption" id="caption"></p>
+<div class="stage" id="stage"></div>
+<div class="notes" id="notes"></div>
+
+<script>
+const ICON = {
+  appearance: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>',
+  code: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m5.5 4.5-3.5 3.5 3.5 3.5M10.5 4.5l3.5 3.5-3.5 3.5"/></svg>',
+  window: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg>',
+  github: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5" cy="4" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="11" cy="6" r="1.5"/><path d="M5 5.5v5M11 7.5c0 2.5-6 1.5-6 3"/></svg>',
+  intelligence: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v2M8 12v2M2 8h2M12 8h2"/><circle cx="8" cy="8" r="3"/></svg>',
+  agent: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5l1.4 3.6 3.6 1.4-3.6 1.4L8 12.5 6.6 8.9 3 7.5l3.6-1.4z"/></svg>',
+  about: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M8 7v4M8 5v.01"/></svg>',
+}
+const SESSIONS = [
+  { title: 'Add walkthrough generation to the review panel', agent: 'Claude Code', when: '2 h ago', where: 'edited 14 files in this checkout' },
+  { title: 'Fix the comment menu in WebKit', agent: 'Claude Code', when: 'yesterday', where: 'edited 2 files in this checkout' },
+  { title: 'Look at the release script', agent: 'Codex', when: '3 days ago', where: 'ran in this checkout' },
+]
+
+const W = {
+  title: 'Generate walkthroughs from the app',
+  focus: 'Check first how Go runs the agent’s CLI: no tool that writes, the process group killed on cancel, and the reply validated like `walkthrough set` before it replaces the saved walkthrough.',
+  risk: 'medium',
+  facts: ['Runs an external CLI from the app', 'Adds a route to the local API', 'Adds a setting: Agent'],
+  chapters: [
+    ['Generation', ['Run the agent’s CLI', 'Validate and save the reply', 'Stop and time out']],
+    ['UI', ['Generate sheet', 'Follow the run']],
+    ['Tests', ['Fake agents']],
+  ],
+}
+const code = (s) => s.replace(/`([^`]+)`/g, '<code>$1</code>')
+
+const panelTabs = (on) => `<div class="panel-tabs"><span class="${on === 'c' ? 'on' : ''}">Comments <span class="count">2</span></span><span class="${on === 'w' ? 'on' : ''}">Walkthrough</span></div>`
+function toc() {
+  let n = 0
+  return W.chapters.map(([c, stops]) => `<h4>${c}</h4>` + stops.map((s) => { n++; return `<div class="stop ${n === 1 ? 'on' : ''}"><span class="n">${n}</span><span class="t">${s}</span><span class="c">${(n * 3) % 5 + 1}</span></div>` }).join('')).join('')
+}
+const meta = '<p class="meta">By Claude Code · claude-opus-5-5 · 2026-12-13 · main..tour/generate <span class="link">Generate again…</span></p>'
+const HEAD = {
+  none: () => `<h3>${W.title}</h3><p class="focus">${code(W.focus)}</p>${meta}`,
+  A: () => `<h3>${W.title}</h3><p class="focus">${code(W.focus)}</p><div><span class="risk ${W.risk}"><i></i>Medium risk</span></div><ul class="facts">${W.facts.map((f) => `<li>${f}</li>`).join('')}</ul>${meta}`,
+  B: () => `<div class="title-row"><h3>${W.title}</h3><span class="risk ${W.risk}"><i></i>Medium</span></div><p class="focus">${code(W.focus)}</p><div class="chips">${W.facts.map((f) => `<span class="chip">${f}</span>`).join('')}</div>${meta}`,
+  C: () => `<h3>${W.title}</h3><div class="brief"><div class="row1">Before you read <span class="risk ${W.risk}"><i></i>Medium risk</span></div><ul class="facts">${W.facts.map((f) => `<li>${f}</li>`).join('')}</ul></div><p class="focus">${code(W.focus)}</p>${meta}`,
+}
+const walkPanel = (head) => `<div class="panel" style="width:340px">${panelTabs('w')}<div class="wt">${head}${toc()}</div></div>`
+const commentPanel = () => `<div class="panel">${panelTabs('c')}<div class="comments"><div class="comment"><div class="where">go/internal/app/walkthrough_generate.go:118</div><p>Why ten minutes?</p></div></div></div>`
+
+function app(panel, overlay = '') {
+  const files = [['go/internal/app', 0, ''], ['walkthrough_generate.go', 1, 'A', true], ['walkthrough.go', 1, 'M'], ['web/src', 0, ''], ['GenerateWalkthrough.tsx', 1, 'A'], ['WalkthroughPanel.tsx', 1, 'M']]
+  return `<div class="window">
+    <div class="titlebar"><div class="lights"><i></i><i></i><i></i></div><span class="repo">diffdesk <span>/ tour/generate</span></span><div class="compare"><i>main</i> ← tour/generate</div></div>
+    <div class="side">${files.map(([n, d, st, sel]) => `<div class="row ${sel ? 'sel' : ''}" style="--d:${d}"><span class="name">${n}</span><span class="st">${st}</span></div>`).join('')}</div>
+    <div class="main"><div class="card"><div class="card-head">go/internal/app/walkthrough_generate.go <span>+212</span></div>
+      <div class="ln add"><i>118</i><b>+</b>	generationTimeout = 10 * time.Minute</div>
+      <div class="ln add"><i>119</i><b>+</b>	maxGenerationPrompt = 512 * 1024</div>
+      <div class="ln"><i>120</i><b> </b>)</div>
+      <div class="ln add"><i>121</i><b>+</b></div>
+      <div class="ln add"><i>122</i><b>+</b>func generationPrompt(review *Review, hunks []hunk) string {</div>
+    </div></div>
+    ${panel}
+    ${overlay}
+  </div>`
+}
+const sheet = (body, action = 'Generate') => `<div class="dim"><div class="sheet"><h2>Generate Walkthrough</h2>${body}<div class="foot"><span class="btn">Cancel</span><span class="btn primary">${action}</span></div></div></div>`
+const intro = '<p>Claude Code reads this diff, 6 files with +412 −38 lines, and writes a tour of it. It replaces this branch’s walkthrough.</p>'
+const privacy = (what) => `<p class="muted">${what} go to Claude Code’s provider, signed in as you: Diffdesk keeps no key. The agent gets no tool that writes.</p>`
+
+const PANES = ['appearance', 'code', 'window', 'github', 'intelligence', 'agent', 'about']
+function settings(groups) {
+  const panes = PANES.map((p) => `<span class="${p === 'agent' ? 'on' : ''}">${ICON[p]}${p === 'github' ? 'GitHub' : p[0].toUpperCase() + p.slice(1)}</span>`).join('')
+  return `<div class="settings"><div class="settings-toolbar"><div class="lights"><i></i><i></i><i></i></div><h1>Agent</h1><div class="panes">${panes}</div></div><div class="settings-pane">
+    <div class="group"><div class="field"><span class="label"><span>Agent <span class="badge">BETA</span></span><small>Generate Walkthrough… and Ask send the code to Claude Code, found through your login shell and signed in as you.</small></span><span class="select">Claude Code <span>⌃</span></span></div></div>
+    ${groups}
+    <div class="settings-heading">Skill</div>
+    <div class="group"><div class="field"><span class="label"><span>Claude Code</span><small><code>~/.claude/skills/diffdesk</code></small></span><span class="state ok">Installed</span><span class="btn">Remove</span></div></div>
+  </div></div>`
+}
+const INSTR = 'Write in French. Explain each stop as to a newcomer to this codebase.'
+const instructionsGroup = `<div class="settings-heading">Walkthroughs</div><div class="group"><div class="field tall"><span class="label"><span>Instructions</span><small>Added to every generated walkthrough’s prompt, after the guide’s rules, which still win.</small></span><div class="textarea">${INSTR}</div></div></div>`
+
+const T = {
+  I: {
+    A: {
+      caption: 'A · Un champ dans Settings → Agent. Un texte libre, vide par défaut, ajouté au prompt de chaque génération. Le sheet ne change pas, sauf une ligne qui dit que les consignes partent avec.',
+      render: () => settings(instructionsGroup),
+      notes: ['<b>Le plus simple.</b> On l’écrit une fois (« Write in French »), il vaut pour toutes les branches et tous les dépôts.', '<b>Les règles du guide gagnent.</b> Le texte vient après le guide, sous « The reviewer’s instructions », avec « Follow them unless they break the rules above ». Un « mets 30 stops » ne passe pas la validation de toute façon.'],
+    },
+    B: {
+      caption: 'B · A, plus le texte modifiable dans le sheet, pour cette génération seulement. Le réglage le pré-remplit ; ce qu’on tape là ne le change pas.',
+      render: () => app(commentPanel(), sheet(intro + `<details class="disc" open><summary>Instructions</summary><div class="textarea">${INSTR}\nInsist on the cancel path.</div><p class="muted" style="margin-top:6px">For this walkthrough only. Settings → Agent holds the ones for every walkthrough.</p></details>` + privacy('The diff and your instructions'))),
+      notes: ['<b>Pour une consigne ponctuelle</b> : « insiste sur l’annulation ». Utile, mais c’est un deuxième endroit où le même texte vit.', '<b>Coût.</b> Un champ de plus dans le sheet, replié par défaut quand le réglage est vide.'],
+    },
+    C: {
+      caption: 'C · Seulement dans le sheet, retenu par dépôt : le dernier texte tapé revient à la génération suivante du même dépôt. Pas de réglage global.',
+      render: () => app(commentPanel(), sheet(intro + `<div class="picker"><span class="lbl">Instructions</span><div class="textarea">${INSTR}</div><p class="muted">Kept for this repository.</p></div>` + privacy('The diff and your instructions'))),
+      notes: ['<b>Par dépôt</b> : un dépôt en français, un autre en anglais.', '<b>Mais</b> « Write in French » est presque toujours global : il faudrait le retaper dans chaque dépôt.'],
+    },
+  },
+  C: {
+    A: {
+      caption: 'A · Un menu « Conversation » dans le sheet. Il liste les sessions Claude Code et Codex qui ont travaillé dans ce checkout, la plus récente cochée ; « None » ne l’envoie pas.',
+      render: () => app(commentPanel(), sheet(intro + `<div class="picker"><span class="lbl">Conversation</span><div class="select wide">${SESSIONS[0].title} <span>⌃</span></div><div class="dropdown"><div class="hi"><span>✓</span><span>${SESSIONS[0].title}</span><small>${SESSIONS[0].agent} · ${SESSIONS[0].when} · ${SESSIONS[0].where}</small></div>${SESSIONS.slice(1).map((s) => `<div><span></span><span>${s.title}</span><small>${s.agent} · ${s.when} · ${s.where}</small></div>`).join('')}<hr><div><span></span><span>None</span><small>Send the diff alone</small></div></div></div>` + privacy('The diff and that conversation’s messages, without tool output,'))),
+      notes: ['<b>Sans Rex.</b> Diffdesk lit les transcripts que Claude Code et Codex écrivent sur le disque (<code>~/.claude/projects</code>, <code>~/.codex/sessions</code>), quel que soit le terminal ou l’IDE. Une session compte si elle a travaillé dans ce checkout ou y a modifié des fichiers.', '<b>Choisir</b> sert quand une même session a écrit plusieurs branches, ou quand la dernière n’est pas la bonne.', '<b>Ce qui part</b> : les messages texte de l’utilisateur et de l’agent, sans sortie d’outil ni réflexion, plafonnés (le début, qui dit la demande, et la fin).'],
+    },
+    B: {
+      caption: 'B · Une case : « Include the conversation that wrote this change », cochée quand Diffdesk en trouve une, avec son titre. Pas de choix : la plus récente qui a modifié ce checkout.',
+      render: () => app(commentPanel(), sheet(intro + `<label class="boxed"><span class="box">✓</span><span>Include the conversation that wrote this change</span><small>“${SESSIONS[0].title}” · ${SESSIONS[0].agent} · ${SESSIONS[0].when}</small></label>` + privacy('The diff and that conversation’s messages, without tool output,'))),
+      notes: ['<b>Une décision au lieu d’un choix.</b> Juste dans le cas courant : une session par branche.', '<b>Faux quand</b> la dernière session du checkout n’est pas celle de la branche ; on ne peut que décocher.'],
+    },
+    C: {
+      caption: 'C · Automatique. Un réglage dans Settings → Agent (« Send the agent’s conversation along », activé) ; le sheet dit seulement quelle conversation part.',
+      render: () => `<div style="display:grid;gap:16px;justify-items:center;width:100%">${app(commentPanel(), sheet(intro + `<p>It also reads “${SESSIONS[0].title}”, the ${SESSIONS[0].agent} conversation from ${SESSIONS[0].when}.</p>` + privacy('The diff and that conversation’s messages')))}${settings('<div class="settings-heading">Walkthroughs</div><div class="group"><div class="field"><span class="label"><span>Send the agent’s conversation</span><small>The latest Claude Code or Codex conversation that worked in the checkout goes with the diff.</small></span><span class="toggle"></span></div></div>')}</div>`,
+      notes: ['<b>Zéro clic</b> une fois réglé.', '<b>Mais</b> une conversation peut contenir ce qu’on ne veut pas envoyer (un secret collé, un autre sujet) : la faire partir sans geste à chaque fois est le mauvais défaut.'],
+    },
+  },
+  H: {
+    A: {
+      caption: 'A · Sous le focus : une pastille de risque, puis les faits en liste. L’ordre de lecture reste titre → focus → faits → table des matières.',
+      render: () => app(walkPanel(HEAD.A())),
+      notes: ['<b>Lisible</b> : chaque fait sur sa ligne, en phrase.', '<b>Plus haut</b> : trois lignes de plus avant la table des matières.'],
+    },
+    B: {
+      caption: 'B · Le risque à droite du titre, les faits en pastilles sous le focus. Compact.',
+      render: () => app(walkPanel(HEAD.B())),
+      notes: ['<b>Le plus compact</b> : le risque se voit avec le titre.', '<b>Mais</b> des pastilles coupent mal une phrase de plus de quatre mots, et le panneau fait 340 px.'],
+    },
+    C: {
+      caption: 'C · Un bloc « Before you read » avant le focus : risque et faits ensemble, sur fond teinté (sans barre de couleur).',
+      render: () => app(walkPanel(HEAD.C())),
+      notes: ['<b>Ce qu’on lit avant d’ouvrir le premier stop</b>, groupé et nommé.', '<b>Mais</b> il passe devant le focus, qui dit pourtant quoi regarder.'],
+    },
+  },
+}
+
+const params = new URLSearchParams(location.hash.slice(1))
+let topic = params.get('t') || 'C', variant = params.get('v') || 'A', theme = params.get('th') || 'dark'
+function render() {
+  const v = T[topic][variant]
+  document.documentElement.dataset.theme = theme
+  document.getElementById('caption').textContent = v.caption
+  document.getElementById('stage').innerHTML = v.render()
+  document.getElementById('notes').innerHTML = v.notes.map((n) => `<div>${n}</div>`).join('')
+  document.querySelectorAll('[data-t]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === topic))
+  document.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === variant))
+  document.querySelectorAll('[data-theme-btn]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeBtn === theme))
+  location.hash = `t=${topic}&v=${variant}&th=${theme}`
+}
+document.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { topic = b.dataset.t; render() }))
+document.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { variant = b.dataset.v; render() }))
+document.querySelectorAll('[data-theme-btn]').forEach((b) => b.addEventListener('click', () => { theme = b.dataset.themeBtn; render() }))
+render()
+</script>
+</body>
+</html>
