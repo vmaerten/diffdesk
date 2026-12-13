@@ -4,7 +4,7 @@
 
 ### 🐛 Fixes
 
-- The buttons at the foot of a sheet, such as **Refresh** and **Done** in the agent picker, no longer touch each other.
+- The buttons at the foot of a sheet, such as **Refresh** and **Done** in the agent picker, no longer touch each other. ([#351](https://github.com/vmaerten/diffdesk/pull/351))
 
 ## 1.0.0
 
