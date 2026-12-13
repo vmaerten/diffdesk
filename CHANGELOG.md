@@ -4,7 +4,7 @@
 
 ### 🐛 Fixes
 
-- **Edit** and **Delete** in a comment's ⋯ menu now work in the app: clicking them closed the menu and did nothing. ([#321](https://github.com/vmaerten/diffdesk/issues/321))
+- **Edit** and **Delete** in a comment's ⋯ menu now work in the app: clicking them closed the menu and did nothing. ([#350](https://github.com/vmaerten/diffdesk/pull/350))
 
 ## 1.0.0
 
