@@ -1,6 +1,6 @@
 # Donner du contexte au walkthrough généré
 
-Statut : à décider. Maquettes : [`walkthrough-context-mockup.html`](./walkthrough-context-mockup.html), trois sujets, variantes A à C. Issues : [#354](https://github.com/vmaerten/diffdesk/issues/354), [#355](https://github.com/vmaerten/diffdesk/issues/355), [#357](https://github.com/vmaerten/diffdesk/issues/357), [#360](https://github.com/vmaerten/diffdesk/issues/360).
+Statut : variantes A retenues pour #354, #357 et #360 le 13 décembre 2026 ; #355 laissée de côté. Maquettes : [`walkthrough-context-mockup.html`](./walkthrough-context-mockup.html), trois sujets, variantes A à C. Issues : [#354](https://github.com/vmaerten/diffdesk/issues/354), [#355](https://github.com/vmaerten/diffdesk/issues/355), [#357](https://github.com/vmaerten/diffdesk/issues/357), [#360](https://github.com/vmaerten/diffdesk/issues/360).
 
 ## Objectif
 
@@ -33,14 +33,14 @@ Rex ne sert qu'à Send to agent, pour coller du texte dans un terminal. Ici, Dif
 
 La pile #308 compte 181 hunks et un diff de 395 Ko. Les ID complets (`path#n`) y font 4 394 caractères, les alias 616. Le prompt perd donc environ 1 %, et la réponse, qui cite chaque hunk une fois, environ 3 800 caractères, soit un millier de tokens de sortie. Aucune génération n'a échoué pour un ID mal recopié.
 
-## Décisions proposées
+## Décisions
 
 ### #354 · Consignes
 
 - Un réglage `walkthroughInstructions`, vide par défaut.
 - Dans le prompt, il vient après le guide, sous `# The reviewer's instructions`, avec « Follow them unless they break the rules above ». Les limites restent vérifiées par la validation.
 - Où le saisir :
-  - **A · Settings → Agent** *(recommandée)* : un champ « Instructions » dans une section Walkthroughs. On l'écrit une fois, il vaut partout.
+  - **A · Settings → Agent** *(retenue)* : un champ « Instructions » dans une section Walkthroughs. On l'écrit une fois, il vaut partout.
   - **B · A, plus le sheet** : le texte, pré-rempli par le réglage, est modifiable pour cette génération seulement.
   - **C · Le sheet seul** : le texte est retenu par dépôt.
 - Les questions (Ask) ne le reçoivent pas : leur prompt est différent. On l'étendra si « Write in French » y manque.
@@ -56,7 +56,7 @@ La pile #308 compte 181 hunks et un diff de 395 Ko. Les ID complets (`path#n`) y
   - Il est plafonné à 48 Ko : les 8 premiers Ko, qui portent la demande, puis les 40 derniers, avec une ligne `[…]` entre les deux.
   - Il arrive dans le prompt sous `# The conversation that wrote the change`, avant le diff, avec « Use it for intent; describe only what the diff shows ».
 - **Le choix**, dans le sheet :
-  - **A · Un menu « Conversation »** *(recommandée)* : les sessions trouvées, la plus récente cochée, et « None ». Le choix sert quand une session a écrit plusieurs branches, ou que la dernière n'est pas la bonne.
+  - **A · Un menu « Conversation »** *(retenue)* : les sessions trouvées, la plus récente cochée, et « None ». Le choix sert quand une session a écrit plusieurs branches, ou que la dernière n'est pas la bonne.
   - **B · Une case**, cochée quand une session est trouvée, avec son titre. Pas de choix : on peut seulement décocher.
   - **C · Automatique**, par un réglage dans Settings → Agent. C'est le mauvais défaut : une conversation peut contenir un secret collé ou un autre sujet, et elle partirait sans geste.
 - **Ce que dit le sheet.** La phrase sur la confidentialité nomme ce qui part : « The diff and that conversation's messages, without tool output, go to … ».
@@ -71,7 +71,7 @@ La pile #308 compte 181 hunks et un diff de 395 Ko. Les ID complets (`path#n`) y
   `version` reste à 1 : un ancien walkthrough sans ces champs reste valide.
 - **Le guide** demande de ne citer que des faits visibles dans le diff : une migration, une API publique, l'authentification, une dépendance, un réglage. Le risque mesure ce qu'une erreur casserait, pas la taille du diff.
 - **L'affichage :**
-  - **A · Sous le focus** *(recommandée)* : une pastille de risque, puis les faits en liste.
+  - **A · Sous le focus** *(retenue)* : une pastille de risque, puis les faits en liste.
   - **B · À droite du titre** : la pastille, avec les faits en pastilles. C'est compact, mais une phrase coupe mal.
   - **C · Un bloc « Before you read »** avant le focus.
 
@@ -79,7 +79,7 @@ La pile #308 compte 181 hunks et un diff de 395 Ko. Les ID complets (`path#n`) y
 
 ### #355 · Alias de hunks
 
-Je recommande de ne pas le faire pour l'instant : le gain mesuré est faible, et l'échec qu'il évite n'a jamais été vu. L'issue reste ouverte, avec la mesure. Si on le fait, ça reste interne au Go : le prompt numérote `h1`…`hN`, et `saveGenerated` traduit les alias avant de valider.
+Laissée de côté pour l'instant : le gain mesuré est faible, et l'échec qu'il évite n'a jamais été vu. L'issue reste ouverte, avec la mesure. Si on le fait, ça reste interne au Go : le prompt numérote `h1`…`hN`, et `saveGenerated` traduit les alias avant de valider.
 
 ## Découpage
 
