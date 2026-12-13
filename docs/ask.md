@@ -1,6 +1,6 @@
 # Poser une question sur une ligne
 
-Statut : proposition, variante à choisir. Issue #356. Maquette : [`ask-mockup.html`](./ask-mockup.html), variantes A à D, chacune en trois états (question, en cours, réponse).
+Statut : variante A retenue le 13 décembre. Issue #356. Maquette : [`ask-mockup.html`](./ask-mockup.html), variantes A à D, chacune en trois états (question, en cours, réponse).
 
 ## Objectif
 
@@ -17,7 +17,7 @@ Le reviewer qui ne comprend pas une ligne doit aujourd'hui quitter Diffdesk : ou
 
 ## Décisions proposées
 
-- **Variante A** : la question est un fil comme un commentaire. Le composer gagne **Ask** (`⌥⌘↩`) à côté de **Comment** (`⌘↩`). La réponse arrive dans le même fil, comme une réponse d'agent, avec ses références cliquables. **Reply** pose une question de suite avec le fil en contexte.
+- **Variante A**, retenue : la question est un fil comme un commentaire. Le composer gagne **Ask** (`⌥⌘↩`) à côté de **Comment** (`⌘↩`). La réponse arrive dans le même fil, comme une réponse d'agent, avec ses références cliquables. **Reply** pose une question de suite avec le fil en contexte.
 - Une question n'est pas un commentaire : elle porte `kind: "question"`, se marque **Question**, et reste hors de Copy, Send to agent, `diffdesk comments` et du compteur de commentaires ouverts. **Make it a comment** la convertit, réponse comprise, quand elle révèle un vrai problème.
 - L'agent répond en lecture seule : Claude Code avec les seuls outils de lecture (Read, Grep, Glob) passés à `--tools`, `--safe-mode` et `--strict-mcp-config` comme la génération, Codex avec `--sandbox read-only`, depuis le checkout. Il reçoit la question, les lignes sélectionnées avec leur fichier, le hunk, la liste des fichiers modifiés et le walkthrough s'il existe.
 - Le style de réponse est celui de dynamic-review, dans le prompt système.
@@ -26,7 +26,7 @@ Le reviewer qui ne comprend pas une ligne doit aujourd'hui quitter Diffdesk : ou
 
 ## Variantes
 
-- **A · Dans le fil** (proposée). Même geste, même endroit que les commentaires ; la question se retrouve au rechargement.
+- **A · Dans le fil** (retenue). Même geste, même endroit que les commentaires ; la question se retrouve au rechargement.
 - **B · Popover éphémère.** Une pastille Ask sur toute sélection de texte, la réponse dans un popover ; rien n'est gardé, sauf avec **Save as comment**. Le plus léger, mais sans historique.
 - **C · Onglet Ask.** Un chat dans le panneau, la sélection en puce de contexte. Bon pour enchaîner les questions, mais loin du code et dans un panneau déjà chargé.
 - **D · Agent vivant.** La question part à la session Claude Code du pane Rex par Send to agent, qui répond avec `diffdesk comments reply`. La meilleure réponse sur le pourquoi, mais elle interrompt l'agent et dépend de Rex. Elle peut venir plus tard comme second destinataire de A.
