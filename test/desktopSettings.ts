@@ -29,6 +29,7 @@ export async function runDesktopSettings(check: Check): Promise<void> {
       showPullRequests: false,
       pullRequestPlace: 'status-bar',
       codingAgent: 'codex',
+      walkthroughInstructions: 'Write in French.',
       skillOffered: true,
     }),
   )
@@ -57,6 +58,7 @@ export async function runDesktopSettings(check: Check): Promise<void> {
       showPullRequests: false,
       pullRequestPlace: 'status-bar',
       codingAgent: 'codex',
+      walkthroughInstructions: 'Write in French.',
       skillOffered: true,
     }),
   )
@@ -79,6 +81,7 @@ export async function runDesktopSettings(check: Check): Promise<void> {
       showPullRequests: 'no',
       pullRequestPlace: 'sidebar',
       codingAgent: 'cursor',
+      walkthroughInstructions: 42,
       skillOffered: 'yes',
     }),
   )

@@ -549,6 +549,7 @@ export default function DesktopApp() {
               codeIntelligenceEnabled={settings.codeIntelligence}
               pullRequests={settings.showPullRequests ? settings.pullRequestPlace : null}
               codingAgent={settings.codingAgent === 'off' ? null : settings.codingAgent}
+              walkthroughInstructions={settings.walkthroughInstructions}
             />
           )}
         </div>

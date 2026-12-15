@@ -9,6 +9,7 @@
 - Generate a walkthrough with Claude Code or Codex, in beta: pick the agent under **Settings → Agent**, then **Generate Walkthrough…** in the panel or the command palette. The sheet says what is sent; the agent's own CLI runs with your sign-in and no tool that writes, **Cancel** stops it, and a failure keeps its output with **Try Again**. ([#310](https://github.com/vmaerten/diffdesk/pull/310))
 - Ask the agent about a line, in beta: **Ask** (`⌥⌘↩`) in the comment composer has the agent chosen under **Settings → Agent** read the code and answer in the thread, its `path:line` references linking into the diff. A question is never sent as a comment; **Make it a comment** turns it into one. ([#367](https://github.com/vmaerten/diffdesk/pull/367))
 - Teach your agent Diffdesk: a skill for Claude Code and Codex lets them open their branch in Diffdesk when you ask and work through your comments with `diffdesk comments`, without Copy all. The first launch that finds an agent offers it once; **Settings → Agent** installs or removes it, and Diffdesk keeps it up to date, leaving a file you edited alone. ([#370](https://github.com/vmaerten/diffdesk/pull/370), [#371](https://github.com/vmaerten/diffdesk/pull/371))
+- Tell the agent how to write walkthroughs: **Instructions** under **Settings → Agent**, such as *Write in French*, go with every **Generate Walkthrough…**, after the guide's rules, which still win. ([#374](https://github.com/vmaerten/diffdesk/pull/374))
 
 ### 🐛 Fixes
 

@@ -520,14 +520,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case "GET":
 		case "POST":
-			var body struct {
-				Agent string `json:"agent"`
-			}
+			var body generationRequest
 			if err := decode(w, r, &body); err != nil {
 				fail(w, 400, err)
 				return
 			}
-			if err := s.walkthroughs.start(review, body.Agent, env, s.repo.Path); err != nil {
+			if err := s.walkthroughs.start(review, body, env, s.repo.Path); err != nil {
 				fail(w, 422, err)
 				return
 			}

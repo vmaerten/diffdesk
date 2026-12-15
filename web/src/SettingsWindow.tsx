@@ -13,6 +13,7 @@ import {
   isFontName,
   LANGUAGE_SERVERS,
   latestSaver,
+  MAX_INSTRUCTIONS,
   readSettings,
   CODING_AGENT_LABELS,
   CODING_AGENTS,
@@ -908,31 +909,79 @@ function AboutPane({ onError }: { onError: (message: string) => void }) {
 
 function AgentPane({ settings, onChange }: PaneProps) {
   return (
-    <div className="settings-group">
-      <label className="settings-field">
-        <span className="settings-label">
-          <span>
-            Agent <span className="beta-badge">Beta</span>
+    <>
+      <div className="settings-group">
+        <label className="settings-field">
+          <span className="settings-label">
+            <span>
+              Agent <span className="beta-badge">Beta</span>
+            </span>
+            <small>
+              {settings.codingAgent === 'off'
+                ? 'Walkthroughs come from the agent that wrote the change, through diffdesk walkthrough set, and questions are off.'
+                : `Generate Walkthrough… and Ask send the code to ${CODING_AGENT_LABELS[settings.codingAgent]}, found through your login shell and signed in as you. It may read the checkout, never change it.`}
+            </small>
           </span>
-          <small>
-            {settings.codingAgent === 'off'
-              ? 'Walkthroughs come from the agent that wrote the change, through diffdesk walkthrough set, and questions are off.'
-              : `Generate Walkthrough… and Ask send the code to ${CODING_AGENT_LABELS[settings.codingAgent]}, found through your login shell and signed in as you. It may read the checkout, never change it.`}
-          </small>
-        </span>
-        <select
-          aria-label="Agent"
-          value={settings.codingAgent}
-          onChange={(event) => onChange({ codingAgent: event.target.value as CodingAgent })}
-        >
-          {CODING_AGENTS.map((agent) => (
-            <option key={agent} value={agent}>
-              {CODING_AGENT_LABELS[agent]}
-            </option>
-          ))}
-        </select>
-      </label>
-    </div>
+          <select
+            aria-label="Agent"
+            value={settings.codingAgent}
+            onChange={(event) => onChange({ codingAgent: event.target.value as CodingAgent })}
+          >
+            {CODING_AGENTS.map((agent) => (
+              <option key={agent} value={agent}>
+                {CODING_AGENT_LABELS[agent]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {settings.codingAgent !== 'off' && (
+        <WalkthroughInstructions
+          saved={settings.walkthroughInstructions}
+          onSave={(walkthroughInstructions) => onChange({ walkthroughInstructions })}
+        />
+      )}
+    </>
+  )
+}
+
+/** Saved on blur: each keystroke would rewrite the settings in every window. */
+function WalkthroughInstructions({
+  saved,
+  onSave,
+}: {
+  saved: string
+  onSave: (value: string) => void
+}) {
+  const [draft, setDraft] = useState(saved)
+  useEffect(() => setDraft(saved), [saved])
+  return (
+    <>
+      <h2 className="settings-heading">Walkthroughs</h2>
+      <div className="settings-group">
+        <label className="settings-field settings-field-tall">
+          <span className="settings-label">
+            <span>Instructions</span>
+            <small>
+              Added to every generated walkthrough’s prompt, after the guide’s rules, which still
+              win.
+            </small>
+          </span>
+          <textarea
+            className="walkthrough-instructions"
+            aria-label="Walkthrough instructions"
+            value={draft}
+            rows={3}
+            maxLength={MAX_INSTRUCTIONS}
+            placeholder="Write in French. Explain each stop as to a newcomer."
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={() => {
+              if (draft !== saved) onSave(draft)
+            }}
+          />
+        </label>
+      </div>
+    </>
   )
 }
 

@@ -49,6 +49,8 @@ export interface DesktopSettings extends AppearanceSettings {
   pullRequestPlace: PullRequestPlace
   /** Beta: the agent that writes walkthroughs and answers questions. */
   codingAgent: CodingAgent
+  /** Added to the prompt of each generated walkthrough, after the guide. */
+  walkthroughInstructions: string
   /** The first-launch sheet offered the agent skill: it never comes back. */
   skillOffered: boolean
 }
@@ -74,8 +76,11 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   showPullRequests: true,
   pullRequestPlace: 'title-bar',
   codingAgent: 'off',
+  walkthroughInstructions: '',
   skillOffered: false,
 }
+
+export const MAX_INSTRUCTIONS = 2000
 
 const APPEARANCES: readonly Appearance[] = ['system', 'light', 'dark']
 const PULL_REQUEST_PLACES: readonly PullRequestPlace[] = ['title-bar', 'status-bar']
@@ -111,6 +116,7 @@ export function readSettings(raw: string): DesktopSettings {
     showPullRequests,
     pullRequestPlace,
     codingAgent,
+    walkthroughInstructions,
     skillOffered,
   } = stored
   const servers = (
@@ -151,6 +157,10 @@ export function readSettings(raw: string): DesktopSettings {
       DEFAULT_SETTINGS.pullRequestPlace,
     codingAgent:
       CODING_AGENTS.find((value) => value === codingAgent) ?? DEFAULT_SETTINGS.codingAgent,
+    walkthroughInstructions:
+      typeof walkthroughInstructions === 'string'
+        ? walkthroughInstructions.slice(0, MAX_INSTRUCTIONS)
+        : DEFAULT_SETTINGS.walkthroughInstructions,
     skillOffered: typeof skillOffered === 'boolean' ? skillOffered : DEFAULT_SETTINGS.skillOffered,
   }
 }
