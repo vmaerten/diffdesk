@@ -3,6 +3,13 @@ import type { ServedHunk, ServedWalkthrough, WalkthroughStop } from '../../src/t
 import Icon from './Icon.tsx'
 import type { StopMarker } from './useReviewDiff.tsx'
 
+const RISK_LABELS = {
+  low: 'Low risk',
+  medium: 'Medium risk',
+  high: 'High risk',
+  critical: 'Critical risk',
+} as const
+
 /** Every stop of a walkthrough, in reading order across its chapters. */
 export const stopsOf = (walkthrough: ServedWalkthrough | null): WalkthroughStop[] =>
   walkthrough?.chapters.flatMap((chapter) => chapter.stops) ?? []
@@ -192,6 +199,20 @@ export default function WalkthroughPanel({
                 <p>
                   <Prose text={walkthrough.focus} />
                 </p>
+              )}
+              {walkthrough.risk && (
+                <span className="walkthrough-risk" data-risk={walkthrough.risk}>
+                  {RISK_LABELS[walkthrough.risk]}
+                </span>
+              )}
+              {walkthrough.facts.length > 0 && (
+                <ul className="walkthrough-facts">
+                  {walkthrough.facts.map((fact, i) => (
+                    <li key={i}>
+                      <Prose text={fact} />
+                    </li>
+                  ))}
+                </ul>
               )}
               <div className="walkthrough-meta">
                 By {walkthrough.author} · {walkthrough.createdAt.slice(0, 10)} · {walkthrough.range}

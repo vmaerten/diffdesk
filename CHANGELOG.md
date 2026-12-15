@@ -10,6 +10,7 @@
 - Ask the agent about a line, in beta: **Ask** (`⌥⌘↩`) in the comment composer has the agent chosen under **Settings → Agent** read the code and answer in the thread, its `path:line` references linking into the diff. A question is never sent as a comment; **Make it a comment** turns it into one. ([#367](https://github.com/vmaerten/diffdesk/pull/367))
 - Teach your agent Diffdesk: a skill for Claude Code and Codex lets them open their branch in Diffdesk when you ask and work through your comments with `diffdesk comments`, without Copy all. The first launch that finds an agent offers it once; **Settings → Agent** installs or removes it, and Diffdesk keeps it up to date, leaving a file you edited alone. ([#370](https://github.com/vmaerten/diffdesk/pull/370), [#371](https://github.com/vmaerten/diffdesk/pull/371))
 - Tell the agent how to write walkthroughs: **Instructions** under **Settings → Agent**, such as *Write in French*, go with every **Generate Walkthrough…**, after the guide's rules, which still win. ([#374](https://github.com/vmaerten/diffdesk/pull/374))
+- See how risky a change is before reading it: a walkthrough can carry a risk level, from low to critical, and up to five facts such as *Adds a database migration*, shown under its title; `diffdesk walkthrough guide` tells agents to state only what the diff shows. ([#376](https://github.com/vmaerten/diffdesk/pull/376))
 
 ### 🐛 Fixes
 

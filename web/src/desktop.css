@@ -2202,6 +2202,40 @@ button.stack-branch:focus-visible::after {
   margin: 0 0 6px;
   color: var(--text-dim);
 }
+.walkthrough-risk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--risk);
+  background: color-mix(in srgb, var(--risk) 15%, transparent);
+}
+.walkthrough-risk::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.walkthrough-risk[data-risk='low'] {
+  --risk: var(--success);
+}
+.walkthrough-risk[data-risk='medium'] {
+  --risk: var(--warn);
+}
+.walkthrough-risk:is([data-risk='high'], [data-risk='critical']) {
+  --risk: var(--danger);
+}
+.walkthrough-facts {
+  margin: 0 0 6px;
+  padding-left: 16px;
+  color: var(--text-dim);
+}
+
 .walkthrough-meta,
 .walkthrough-support {
   color: var(--text-dim);

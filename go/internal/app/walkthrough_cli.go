@@ -159,6 +159,12 @@ func ShowWalkthrough(ctx context.Context, repoPath string, selection Selection, 
 	if w.Focus != "" {
 		fmt.Fprintf(&text, "%s\n", w.Focus)
 	}
+	if w.Risk != "" {
+		fmt.Fprintf(&text, "Risk: %s\n", w.Risk)
+	}
+	for _, fact := range w.Facts {
+		fmt.Fprintf(&text, "- %s\n", fact)
+	}
 	fmt.Fprintf(&text, "Written by %s on %s for %s", stored.Author, strings.SplitN(stored.CreatedAt, "T", 2)[0], stored.Range)
 	if stored.WorkingTree {
 		text.WriteString(" with the working tree")

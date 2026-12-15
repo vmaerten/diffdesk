@@ -22,6 +22,8 @@ const tour = {
     version: 1,
     title: 'Grow the core',
     focus: 'The engine gains ten lines; `cache.ts` is new.',
+    risk: 'medium',
+    facts: ['Adds a cache in front of the parser'],
     chapters: [
       {
         title: 'Core',
@@ -89,6 +91,14 @@ export default {
     await press('r')
     await page.waitForSelector(`${PANEL} .walkthrough-head`)
     check('a refresh shows the saved walkthrough', (await current()) === 'Engine grows')
+    check(
+      'the head shows the risk and the facts',
+      (await page.$eval(
+        `${PANEL} .walkthrough-head`,
+        (head) =>
+          `${head.querySelector('.walkthrough-risk')?.textContent}|${head.querySelector('.walkthrough-facts')?.textContent}`,
+      )) === 'Medium risk|Adds a cache in front of the parser',
+    )
     await page.waitForFunction(
       () =>
         [...document.querySelectorAll('.walkthrough-marker')].some((card) =>
