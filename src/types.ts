@@ -331,6 +331,16 @@ export interface GenerationStatus {
   failed?: { agent: string; log: string }
 }
 
+/** A conversation of `GET /r/:repoId/api/walkthrough/sessions`: one that worked in the checkout. */
+export interface AgentSession {
+  id: string
+  agent: 'claude' | 'codex'
+  title: string
+  updatedAt: string
+  /** The checkout's files it wrote; Codex's are not counted. */
+  edited: number
+}
+
 /** What `/api/comments/ask` says of the branch's question. */
 export interface QuestionStatus {
   /** The ID of the question being answered. */

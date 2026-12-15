@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import DesktopSheet from './DesktopSheet.tsx'
 import { CODING_AGENT_LABELS, type CodingAgent } from './desktopSettings.ts'
-import type { GenerationStatus } from '../../src/types.ts'
+import type { AgentSession, GenerationStatus } from '../../src/types.ts'
 
 type Method = 'GET' | 'POST' | 'DELETE'
-type GenerationRequest = { agent: string; instructions?: string }
+type GenerationRequest = { agent: string; instructions?: string; session?: string }
 
 /**
  * The branch's walkthrough generation, which Go runs. Polls while an agent
@@ -18,6 +18,8 @@ export function useWalkthroughGeneration(
 ) {
   const [status, setStatus] = useState<GenerationStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Null while Go reads the agents' transcripts, which takes a second.
+  const [sessions, setSessions] = useState<AgentSession[] | null>(null)
   const request = useCallback(
     async (method: Method, body?: GenerationRequest): Promise<GenerationStatus | null> => {
       if (!repoId || !branch || query === undefined) return null
@@ -55,15 +57,55 @@ export function useWalkthroughGeneration(
     }, 1000)
     return () => clearTimeout(timer)
   }, [status, request, onDone])
+  const listSessions = useCallback(async () => {
+    if (!repoId) return
+    setSessions(null)
+    try {
+      const response = await fetch(`/r/${repoId}/api/walkthrough/sessions`)
+      const body: { sessions?: AgentSession[]; error?: string } = await response.json()
+      if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`)
+      setSessions(body.sessions ?? [])
+    } catch {
+      // Generating works without: the sheet offers no conversation.
+      setSessions([])
+    }
+  }, [repoId])
   return {
     status,
     error,
-    check: () => void request('GET'),
-    start: (agent: string, instructions: string) =>
-      void request('POST', { agent, instructions: instructions.trim() || undefined }),
+    sessions,
+    check: () => {
+      void request('GET')
+      void listSessions()
+    },
+    start: (agent: string, instructions: string, session: string | null) =>
+      void request('POST', {
+        agent,
+        instructions: instructions.trim() || undefined,
+        session: session ?? undefined,
+      }),
     /** Stops the agent, or forgets its failure. */
     cancel: () => void request('DELETE'),
   }
+}
+
+const AGENT_NAMES: Record<AgentSession['agent'], string> = { claude: 'Claude Code', codex: 'Codex' }
+const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+
+/** "just now", "2 hours ago", "yesterday". */
+function ago(date: string, now = Date.now()): string {
+  const minutes = Math.round((Date.parse(date) - now) / 60_000)
+  if (minutes > -1) return 'just now'
+  if (minutes > -60) return relative.format(minutes, 'minute')
+  if (minutes > -24 * 60) return relative.format(Math.round(minutes / 60), 'hour')
+  return relative.format(Math.round(minutes / (24 * 60)), 'day')
+}
+
+function describe(session: AgentSession): string {
+  const parts = [AGENT_NAMES[session.agent], ago(session.updatedAt)]
+  if (session.edited > 0)
+    parts.push(`edited ${session.edited} ${session.edited === 1 ? 'file' : 'files'} here`)
+  return parts.join(' · ')
 }
 
 /** Says what Generate sends and to whom, then follows the agent writing. */
@@ -76,6 +118,7 @@ export default function GenerateWalkthrough({
   deletions,
   replaces,
   instructed,
+  sessions,
   onGenerate,
   onCancel,
   onClose,
@@ -89,15 +132,30 @@ export default function GenerateWalkthrough({
   replaces: boolean
   /** Settings → Agent holds instructions, which go with the diff. */
   instructed: boolean
-  onGenerate: () => void
+  /** The conversations that worked in the checkout, latest first; null while loading. */
+  sessions: AgentSession[] | null
+  /** With the chosen conversation's ID, or null to send the diff alone. */
+  onGenerate: (session: string | null) => void
   onCancel: () => void
   onClose: () => void
 }) {
+  // The latest conversation, until the reviewer picks another or None.
+  const [picked, setPicked] = useState<string | null | undefined>(undefined)
+  const session =
+    picked === undefined
+      ? (sessions?.[0] ?? null)
+      : (sessions?.find((entry) => entry.id === picked) ?? null)
+  const generate = () => onGenerate(session?.id ?? null)
   const found = status?.agents.find((entry) => entry.id === agent)
   const label = CODING_AGENT_LABELS[agent]
   const failed = status?.failed
   let action = (
-    <button type="button" className="button primary" disabled={!found?.found} onClick={onGenerate}>
+    <button
+      type="button"
+      className="button primary"
+      disabled={!found?.found || sessions === null}
+      onClick={generate}
+    >
       Generate
     </button>
   )
@@ -109,7 +167,7 @@ export default function GenerateWalkthrough({
     )
   else if (failed)
     action = (
-      <button type="button" className="button primary" onClick={onGenerate}>
+      <button type="button" className="button primary" onClick={generate}>
         Try Again
       </button>
     )
@@ -142,9 +200,36 @@ export default function GenerateWalkthrough({
             {replaces && ' It replaces this branch’s walkthrough.'}
             {instructed && ' It follows your instructions from Settings → Agent.'}
           </p>
+          {sessions === null ? (
+            <p className="generate-note" role="status">
+              Looking for the conversation that wrote this change…
+            </p>
+          ) : (
+            sessions.length > 0 && (
+              <label className="generate-session">
+                <span>Conversation</span>
+                <select
+                  aria-label="Conversation"
+                  value={session?.id ?? ''}
+                  onChange={(event) => setPicked(event.target.value || null)}
+                >
+                  {sessions.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.title}
+                    </option>
+                  ))}
+                  <option value="">None: send the diff alone</option>
+                </select>
+                {session && <small>{describe(session)}</small>}
+              </label>
+            )
+          )}
           <p className="generate-note">
-            The diff goes to {label}’s provider, signed in as you: Diffdesk keeps no key. The agent
-            gets no tool that writes.
+            {session
+              ? 'The diff and that conversation’s messages, without tool output, go'
+              : 'The diff goes'}{' '}
+            to {label}’s provider, signed in as you: Diffdesk keeps no key. The agent gets no tool
+            that writes.
           </p>
           {found && !found.found && (
             <p className="generate-missing" role="alert">

@@ -1,4 +1,6 @@
-import { existsSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { platform } from 'node:process'
 
 import { launch, type Browser, type Page } from 'puppeteer-core'
@@ -102,6 +104,12 @@ const DIFF_RENDERED = `(() => {
 })()`
 
 /**
+ * Where the served Go reads the agents' transcripts, shared by every suite: a
+ * suite writes one there for its own checkout, and the real ones stay unread.
+ */
+export const agentHome = mkdtempSync(join(tmpdir(), 'diffdesk-agent-home-'))
+
+/**
  * Serve `repoPath` and drive it with one browser, reused across suites.
  *
  * The suites drive the built desktop UI against the Go API. `make` opens a page
@@ -115,7 +123,10 @@ export async function withHarness<T>(
   ) => Promise<T>,
 ): Promise<T> {
   const servers = fakeLanguageServers()
-  const server = await serveGo(repoPath, [], { DIFFDESK_LSP_PATH: servers.path })
+  const server = await serveGo(repoPath, [], {
+    DIFFDESK_LSP_PATH: servers.path,
+    DIFFDESK_AGENT_HOME: agentHome,
+  })
   let ui: Awaited<ReturnType<typeof serveDesktopUI>> | undefined
   let browser: Browser | undefined
   try {
@@ -186,6 +197,7 @@ export async function withHarness<T>(
     } finally {
       await server.close()
       servers.cleanup()
+      rmSync(agentHome, { recursive: true, force: true })
     }
   }
 }
