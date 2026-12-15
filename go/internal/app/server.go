@@ -513,6 +513,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(w, 200, map[string]any{"read": body.Read})
+	case route == "walkthrough/sessions" && r.Method == "GET":
+		sessions := findSessions(agentHome(), s.repo.Path, time.Now())
+		if sessions == nil {
+			sessions = []agentSession{}
+		}
+		reply(w, 200, map[string]any{"sessions": sessions})
 	case route == "walkthrough/generate" && s.walkthroughs != nil && s.lsp != nil:
 		// The agents' CLIs are found like the language servers, by the login shell.
 		env := s.lsp.env(s.repo.Path)
