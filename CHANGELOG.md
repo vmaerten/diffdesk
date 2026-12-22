@@ -13,6 +13,8 @@
 - See how risky a change is before reading it: a walkthrough can carry a risk level, from low to critical, and up to five facts such as *Adds a database migration*, shown under its title; `diffdesk walkthrough guide` tells agents to state only what the diff shows. ([#376](https://github.com/vmaerten/diffdesk/pull/376))
 - Give the walkthrough the conversation that wrote the change: **Generate Walkthrough…** offers the Claude Code and Codex conversations that worked in the checkout, read from their transcripts on your Mac, the latest picked, so the tour can say why and not only what. Only the messages you and the agent wrote are sent; **None** sends the diff alone. ([#377](https://github.com/vmaerten/diffdesk/pull/377), [#378](https://github.com/vmaerten/diffdesk/pull/378))
 
+## 1.0.1
+
 ### 🐛 Fixes
 
 - Send to agent only shows when Rex runs a Claude Code session: with Rex open for other work, such as an agent in the Claude desktop app, Copy all stays the main button. ([#368](https://github.com/vmaerten/diffdesk/pull/368))
