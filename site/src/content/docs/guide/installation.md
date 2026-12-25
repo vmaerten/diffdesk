@@ -79,7 +79,7 @@ Stable builds installed through Homebrew or mise check for a newer stable releas
 
 For mise installs, accepting an update selects `latest` in the global configuration and retains the previous install. Project version pins keep priority when launching from those projects. For Homebrew installs, the cask can briefly lag behind GitHub Releases; if the offered version is not installed yet, Diffdesk keeps running and asks you to retry later. A failed startup check stays silent; manual checks and installation failures report the error. Source builds, prereleases and manually downloaded copies do not offer automatic installation.
 
-After upgrading or rolling back from the terminal, a running window keeps the version it started with: quit Diffdesk (`Cmd+Q`) to use the new one. Comments and Viewed stay in each checkout's `.git/ghl/state.json` across upgrades, rollbacks and uninstalls. A release that resolves comments writes it as version 2 at the first change, which earlier releases refuse rather than reopen resolved comments: rolling back past it requires moving that file aside. Settings live in `~/Library/Application Support/Diffdesk/settings.json`.
+After upgrading or rolling back from the terminal, a running window keeps the version it started with: quit Diffdesk (`Cmd+Q`) to use the new one. Comments and Viewed stay in each checkout's `.git/ghl/state.json` across upgrades, rollbacks and uninstalls. A release that changes its format, such as 1.1.0, writes the new one at the first change, and earlier releases then refuse the file rather than lose data: rolling back past it requires moving that file aside. Settings live in `~/Library/Application Support/Diffdesk/settings.json`.
 
 ## Moving from ghl to Diffdesk
 
