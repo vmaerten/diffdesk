@@ -156,8 +156,8 @@ export default {
     await poll(savedSettings, (saved) => saved.dark === 'github-dark')
     await load()
     await page.waitForSelector('.viewed-toggle input', { timeout: 30_000 })
-    await page.waitForNetworkIdle()
-    check('the theme survives a reload', (await tokens()) === chosenTheme)
+    const reloaded = await steady(tokens, (colors) => colors === chosenTheme)
+    check('the theme survives a reload', reloaded === chosenTheme)
     check(
       '  with its native color scheme',
       (await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)) ===
