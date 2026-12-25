@@ -14,14 +14,10 @@ concurrency:
 
 jobs:
   validate:
-    name: ${{ matrix.task }}
-    # The desktop app and the pinned Chrome need macOS ARM64.
+    # The desktop app and the pinned Chrome need macOS ARM64. One job for both
+    # tasks: these runners are scarce, and a job left waiting is cancelled.
     runs-on: macos-26
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        task: [check, test]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -31,6 +27,9 @@ jobs:
           version: 2026.10.2
           install_args: --locked
       - run: pnpm install --frozen-lockfile
-      - if: matrix.task == 'test'
-        run: task test:browser:install
-      - run: task ${{ matrix.task }}
+      - run: task test:browser:install
+      - id: check
+        run: task check
+      # A failed check must not hide the test results.
+      - if: success() || steps.check.conclusion == 'failure'
+        run: task test
