@@ -1,5 +1,6 @@
 import {
   allTreeRows,
+  clickTreeRow,
   DIFF_ON_SCREEN as ON_SCREEN,
   DIFF_SCROLLER as SCROLLER,
   frames,
@@ -85,6 +86,26 @@ export default {
         `Object.values(window.desktopFixture.savedViews)
           .some((view) => view.scrollTop > 0 && view.scrollTop === ${SCROLLER}.scrollTop)`,
       ),
+    )
+
+    // The saved position comes back over 30 frames, which last seconds on a
+    // busy machine: a file picked meanwhile must not be scrolled away.
+    await page.evaluateOnNewDocument(() => {
+      const request = window.requestAnimationFrame.bind(window)
+      window.requestAnimationFrame = (run) =>
+        request(() => setTimeout(() => run(performance.now()), 60))
+    })
+    await load()
+    const files = (await allTreeRows(page)).filter((row) => row.kind === 'file')
+    await clickTreeRow(page, files.at(-1)!.path)
+    await page.evaluate(async () => {
+      for (let i = 0; i < 35; i++) await new Promise((done) => requestAnimationFrame(done))
+    })
+    const shown = (await page.evaluate(ON_SCREEN)) as string[]
+    check(
+      'a file picked while the view is restored stays on screen',
+      shown.some((name) => files.at(-1)!.path.endsWith(name) || name.endsWith(files.at(-1)!.path)),
+      `${files.at(-1)!.path} among ${shown.join(' | ')}`,
     )
   },
 } satisfies Suite
