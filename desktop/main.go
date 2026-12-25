@@ -154,7 +154,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	desktop := &desktopApp{backend: backend, requests: requests, settings: settings}
+	desktop := &desktopApp{backend: backend, requests: requests, settings: settings, probe: string(probe)}
 	// Tabs are off for now; DIFFDESK_DESKTOP_TABS=1 keeps them for the smoke tests.
 	desktop.tabs.single = os.Getenv("DIFFDESK_DESKTOP_TABS") != "1"
 	compact := settings.compactTitleBar()
@@ -181,7 +181,7 @@ func run() error {
 		},
 	})
 	window := native.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name: "review", Title: "Diffdesk", URL: "/", JS: string(probe),
+		Name: "review", Title: "Diffdesk", URL: "/", JS: desktop.probe,
 		// Width and Height are the size the window's zoom button returns to.
 		Width: 1280, Height: 800, MinWidth: 800, MinHeight: 500,
 		// Translucent until the page paints: launch shows the system material in
