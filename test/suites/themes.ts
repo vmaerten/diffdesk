@@ -34,6 +34,8 @@ const themeSelect = async (settings: Page, which: 'Light' | 'Dark') =>
 export default {
   name: 'themes',
   async run({ page, load }, check) {
+    // Whatever this machine's appearance is: the first step must change the theme.
+    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }])
     await load()
     await page.waitForSelector('.viewed-toggle input', { timeout: 30_000 })
 
@@ -78,7 +80,7 @@ export default {
     }
 
     // Each step changes the active theme, so each one has new colours to wait for.
-    // Headless Chrome reports a dark system, whose default is GitHub Dark dimmed.
+    // The review starts on a dark system, whose default is GitHub Dark dimmed.
     const steps = [
       ['Light', 'github-light'],
       ['Light', 'vscode-light'],
@@ -154,8 +156,8 @@ export default {
     await poll(savedSettings, (saved) => saved.dark === 'github-dark')
     await load()
     await page.waitForSelector('.viewed-toggle input', { timeout: 30_000 })
-    await page.waitForNetworkIdle()
-    check('the theme survives a reload', (await tokens()) === chosenTheme)
+    const reloaded = await steady(tokens, (colors) => colors === chosenTheme)
+    check('the theme survives a reload', reloaded === chosenTheme)
     check(
       '  with its native color scheme',
       (await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)) ===

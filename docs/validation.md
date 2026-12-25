@@ -1,6 +1,6 @@
 # Release acceptance
 
-Releases target **macOS ARM64**, from macOS 13. Pull requests and branch pushes do not run CI; stable version tags run the hosted release job. Maintainers run the locked toolchain and Chrome for Testing 154.0.8037.92 locally.
+Releases target **macOS ARM64**, from macOS 13. Pull requests and pushes to `main` run `task check` and `task test` on a hosted runner; stable version tags run the hosted release job. Maintainers run the rest of the gate locally, with the locked toolchain and Chrome for Testing 154.0.8037.92.
 
 ## Local gate
 
