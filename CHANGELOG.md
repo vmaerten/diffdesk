@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 🐛 Fixes
+
+- Picking a file, a comment or a search match right after a review opens no longer jumps back to the top. ([#384](https://github.com/vmaerten/diffdesk/pull/384))
+
 ## 1.1.1
 
 ### 🐛 Fixes
