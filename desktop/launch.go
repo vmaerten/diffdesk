@@ -134,6 +134,8 @@ type desktopApp struct {
 	tabs       reviewTabs
 	settings   *settingsStore
 	updater    *nativeUpdater
+	// The acceptance tests' script, run in every window; empty in normal launches.
+	probe string
 	// One Settings window, however fast Cmd+, repeats.
 	opening sync.Mutex
 }

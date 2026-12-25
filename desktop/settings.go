@@ -161,7 +161,7 @@ func (d *desktopApp) openSettingsPane(pane string) {
 		url += "?pane=" + pane
 	}
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name: settingsWindow, Title: "Settings", URL: url,
+		Name: settingsWindow, Title: "Settings", URL: url, JS: d.probe,
 		Width: 640, Height: 660, DisableResize: true,
 		MinimiseButtonState: application.ButtonDisabled,
 		MaximiseButtonState: application.ButtonDisabled,
