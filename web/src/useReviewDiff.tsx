@@ -44,6 +44,8 @@ import type {
 import type { Questions } from './questions.tsx'
 import { WalkthroughStopCard } from './WalkthroughPanel.tsx'
 
+type ReviewView = CodeViewHandle<undefined, undefined>
+
 /** The loaded comparison, with a signal that ends when another one replaces it. */
 export type LoadedReviewDiff = DiffPayload & {
   loadId: number
@@ -169,7 +171,7 @@ export function useReviewDiff({
   onStopStep = noStep,
   questions,
 }: ReviewDiffOptions) {
-  const viewRef = useRef<CodeViewHandle<undefined, undefined>>(null)
+  const viewRef = useRef<ReviewView>(null)
   const paneRef = useRef<HTMLDivElement>(null)
   const scrollerRef = useRef<HTMLDivElement>(null)
   const [activePath, setActivePath] = useState<string | null>(null)
@@ -273,6 +275,12 @@ export function useReviewDiff({
   const expansionsRef = useRef<SavedView['expansions']>(savedView?.expansions ?? [])
   const replayed = useRef(new Set<string>())
   const restored = useRef(false)
+  /** The saved position is coming back; the reader's own moves end it. */
+  const restoring = useRef(false)
+  const scrollViewTo = useCallback((target: Parameters<ReviewView['scrollTo']>[0]) => {
+    restoring.current = false
+    viewRef.current?.scrollTo(target)
+  }, [])
   const gutterRequestRef = useRef<SelectedLineRange | null>(null)
   const [contextErrors, setContextErrors] = useState<Record<string, ContextError>>({})
   const [searchOpen, setSearchOpen] = useState(false)
@@ -620,7 +628,7 @@ export function useReviewDiff({
           endSide: commentTarget.side,
         },
       })
-      viewRef.current?.scrollTo({
+      scrollViewTo({
         type: 'line',
         id: item.id,
         lineNumber: commentTarget.end,
@@ -631,7 +639,7 @@ export function useReviewDiff({
       setCommentTarget(null)
     })
     return () => cancelAnimationFrame(frame)
-  }, [commentTarget, items, revealFile, setRenderedPath])
+  }, [commentTarget, items, revealFile, scrollViewTo, setRenderedPath])
 
   /** Open a composer on a selected range, from the gutter or from `c`. */
   const openComposer = useStableCallback(
@@ -701,9 +709,9 @@ export function useReviewDiff({
       // The tree folds directories, so ask it to bring the file back into view
       // rather than moving the selection somewhere invisible.
       revealFile(item.path)
-      viewRef.current?.scrollTo({ type: 'item', id: item.id, align: 'start' })
+      scrollViewTo({ type: 'item', id: item.id, align: 'start' })
     },
-    [items, revealFile],
+    [items, revealFile, scrollViewTo],
   )
 
   /** Every file is in the list now, viewed or not, so a click always lands. */
@@ -777,7 +785,7 @@ export function useReviewDiff({
 
     if (activeSearchMatch.type === 'path') {
       viewRef.current?.clearSelectedLines()
-      viewRef.current?.scrollTo({
+      scrollViewTo({
         type: 'item',
         // The rendered item of a Markdown file has an id of its own.
         id: items.find((item) => item.path === activeSearchMatch.path)?.id ?? activeSearchMatch.id,
@@ -798,7 +806,7 @@ export function useReviewDiff({
       endSide: activeSearchMatch.side,
     }
     viewRef.current?.setSelectedLines({ id: activeSearchMatch.id, range })
-    viewRef.current?.scrollTo({
+    scrollViewTo({
       type: 'line',
       id: activeSearchMatch.id,
       lineNumber: activeSearchMatch.lineNumber,
@@ -1129,24 +1137,25 @@ export function useReviewDiff({
     let frame = 0
     let attempts = 0
     let positioned = false
-    let interrupted = false
+    restoring.current = true
     const pane = paneRef.current
     const stop = () => {
-      interrupted = true
+      restoring.current = false
     }
     for (const event of ['wheel', 'pointerdown', 'keydown', 'touchstart'])
       pane?.addEventListener(event, stop, { passive: true })
     const restore = () => {
-      if (interrupted) return
+      if (!restoring.current) return
       replayExpansions()
-      if (!positioned) {
+      // A review opens at the top: only another position has to be put back.
+      if (savedView.scrollTop > 0 && !positioned) {
         viewRef.current?.scrollTo({
           type: 'position',
           position: savedView.scrollTop,
           behavior: 'instant',
         })
         positioned = true
-      } else if (scrollerRef.current) {
+      } else if (savedView.scrollTop > 0 && scrollerRef.current) {
         // scrollTo subtracts the sticky file header. Correct the remaining
         // logical delta through the scroller, including a paged scroll offset.
         const logical = viewRef.current?.getInstance()?.getScrollTop() ?? 0
