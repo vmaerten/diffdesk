@@ -445,6 +445,34 @@
   let duplicateClosed = false
   const report = (data) =>
     fetch(window.smokeCollector, { method: 'POST', mode: 'no-cors', body: JSON.stringify(data) })
+  // The Settings window runs this script too, once the last tab is closed.
+  const clickSettingsPanes = async () => {
+    const find = async (selector, message) => {
+      for (let i = 0; i < 50; i++) {
+        const found = document.querySelector(selector)
+        if (found) return found
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      }
+      throw new Error(message)
+    }
+    await find('.settings-pane > *', 'Settings never rendered')
+    const panes = [...document.querySelectorAll('.settings-panes button')]
+    for (const button of panes) {
+      const pane = button.textContent
+      button.click()
+      // A native call that throws blanks the window just after the pane renders.
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      const content = pane === 'Agent' ? '.agent-skills' : '.settings-pane > *'
+      await find(content, `Settings → ${pane} is blank`)
+      const error = document.querySelector('.settings-error')
+      if (error) throw new Error(`Settings → ${pane}: ${error.textContent}`)
+    }
+    await report({ phase: 'settings', panes: panes.map((button) => button.textContent) })
+  }
+  if (location.pathname === '/settings') {
+    void clickSettingsPanes().catch((error) => report({ phase: 'error', error: String(error) }))
+    return
+  }
   const inspect = (state) => {
     if (!state.active) {
       if (active)
@@ -457,6 +485,7 @@
             mountedReviews: document.querySelectorAll('.app').length,
             welcome: Boolean(document.querySelector('.desktop-empty')),
           })
+          await window.go.main.desktopApp.OpenSettings()
         })()
       active = ''
       return
