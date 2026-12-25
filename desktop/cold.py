@@ -35,7 +35,7 @@ def main():
   const size = await Window.Size()
   fetch('http://127.0.0.1:{server.server_port}/', {{method: 'POST', body: JSON.stringify({{
     phase: 'opened', pid: health.pid, repos: health.repos.length,
-    tabs: document.querySelectorAll('[role="tab"]').length,
+    tabs: document.querySelectorAll('.desktop-tabs [role="tab"]').length,
     maximised: await Window.IsMaximised(),
     fillsScreen: Math.abs(size.width - screen.availWidth) <= 4 && Math.abs(size.height - screen.availHeight) <= 4,
   }})}})
