@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+### 🐛 Fixes
+
+- **Settings → Agent** opens again, and the agent skill can be installed: in 1.1.0 the click blanked the Settings window, and the sheet offering the skill at first launch never showed. ([#381](https://github.com/vmaerten/diffdesk/pull/381))
+
 ## 1.1.0
 
 ### ✨ Features

@@ -26,6 +26,11 @@ const methods = [
   'OpenAbout',
   'OpenLink',
   'Build',
+  'SkillStatus',
+  'InstallSkill',
+  'RemoveSkill',
+  'SkillDocument',
+  'OpenAgentSettings',
 ]
 window.go = {
   main: {
