@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 🔧 Internal
+
+- `task desktop:smoke` opens the Settings window and clicks every pane, so one that goes blank fails the release gate. ([#383](https://github.com/vmaerten/diffdesk/pull/383))
+
 ## 1.1.1
 
 ### 🐛 Fixes
